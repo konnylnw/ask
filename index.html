@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ทายเพลง 10 วิ! • Thai Song Quiz Multiplayer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<!-- PeerJS for Serverless Real-time Multiplayer -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="window.__loadPeerFallback()"></script>
+<script>
+window.__loadPeerFallback = function() {
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  document.head.appendChild(s);
+};
+</script>
+<style>
+:root {
+  --bg: #080a14;
+  --bg-2: #0f1325;
+  --card: rgba(18, 22, 42, 0.82);
+  --card-solid: #14182e;
+  --border: rgba(148, 163, 255, 0.16);
+  --border-glow: rgba(139, 92, 246, 0.5);
+  --violet: #8b5cf6;
+  --pink: #ec4899;
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; min-height: 100vh;
+  background: var(--bg); color: var(--text);
+  font-family: 'Noto Sans Thai', 'Prompt', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+h1, h2, h3, h4, .font-display { font-family: 'Prompt', 'Noto Sans Thai', sans-serif; }
+
+/* Ambient Aurora Background */
+.aurora {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.aurora span {
+  position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.34;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1) { width: 420px; height: 420px; background: var(--violet); top: -120px; left: -100px; }
+.aurora span:nth-child(2) { width: 380px; height: 380px; background: var(--pink); bottom: -100px; right: -80px; animation-delay: -6s; }
+.aurora span:nth-child(3) { width: 320px; height: 320px; background: var(--cyan); top: 40%; left: 55%; opacity: 0.2; animation-delay: -12s; }
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(40px, -30px) scale(1.12); }
+}
+
+/* App Shell */
+.app {
+  position: relative; z-index: 1;
+  max-width: 980px; margin: 0 auto; padding: 16px 14px 48px;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; margin-bottom: 16px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; backdrop-filter: blur(16px);
+}
+.brand {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 1.05rem;
+}
+.brand-disc {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: conic-gradient(from 0deg, var(--violet), var(--pink), var(--cyan), var(--violet));
+  display: grid; place-items: center;
+  box-shadow: 0 0 18px rgba(139,92,246,0.55);
+  animation: spin 6s linear infinite;
+}
+.brand-disc::after {
+  content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--bg);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+  color: var(--text); font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+  font-weight: 600; font-size: 0.9rem; padding: 10px 16px;
+  border-radius: 12px; cursor: pointer; transition: all 0.18s ease;
+  text-decoration: none; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.28); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--violet), var(--pink));
+  border-color: transparent; color: #fff;
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.4);
+}
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #9d72ff, #f460aa);
+  box-shadow: 0 8px 28px rgba(236, 72, 153, 0.45);
+}
+.btn-cyan {
+  background: linear-gradient(135deg, #0891b2, #06b6d4); border-color: transparent; color: #fff;
+  box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+}
+.btn-green {
+  background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; color: #fff;
+}
+.btn-line {
+  background: #06c755; border-color: transparent; color: #fff;
+}
+.btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+.btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 10px; }
+.btn-lg { padding: 13px 22px; font-size: 1rem; border-radius: 14px; }
+
+/* Card & Layout */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+}
+.screen { display: none; animation: fadeUp 0.28s ease; }
+.screen.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero { text-align: center; padding: 12px 8px 20px; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+  background: rgba(6, 182, 212, 0.14); border: 1px solid rgba(6, 182, 212, 0.35);
+  color: #67e8f9; margin-bottom: 12px;
+}
+.hero h1 {
+  margin: 0 0 8px; font-size: clamp(1.9rem, 5vw, 2.85rem); line-height: 1.15;
+  background: linear-gradient(120deg, #fff 15%, #c4b5fd 50%, #f9a8d4 85%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { margin: 0 auto; max-width: 580px; color: var(--muted); font-size: 0.96rem; line-height: 1.55; }
+
+/* Mode Switch Tabs */
+.mode-tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  margin-bottom: 18px;
+}
+.mode-tab {
+  padding: 12px 8px; border-radius: 14px; text-align: center;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.2s; font-family: 'Prompt', sans-serif;
+}
+.mode-tab .mt-icon { font-size: 1.35rem; display: block; margin-bottom: 3px; }
+.mode-tab .mt-title { font-size: 0.88rem; font-weight: 700; display: block; }
+.mode-tab .mt-sub { font-size: 0.7rem; color: var(--muted); display: block; }
+.mode-tab.active {
+  background: linear-gradient(135deg, rgba(139,92,246,0.28), rgba(236,72,153,0.22));
+  border-color: var(--violet); box-shadow: 0 0 20px rgba(139,92,246,0.28);
+}
+
+/* Inputs */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+.input, select {
+  width: 100%; padding: 11px 14px; border-radius: 12px;
+  background: rgba(7, 9, 18, 0.75); border: 1px solid var(--border);
+  color: var(--text); font-size: 0.96rem; font-family: inherit; outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.input:focus, select:focus {
+  border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(6,182,212,0.18);
+}
+select option { background: #101427; color: var(--text); }
+
+/* Avatar Picker */
+.avatars { display: flex; flex-wrap: wrap; gap: 6px; }
+.avatar-opt {
+  width: 40px; height: 40px; border-radius: 12px; font-size: 1.3rem;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(255,255,255,0.05); border: 2px solid transparent; transition: all 0.15s;
+}
+.avatar-opt.selected { border-color: var(--pink); background: rgba(236,72,153,0.22); transform: scale(1.08); }
+
+/* Categories Grid */
+.cat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+  margin-bottom: 18px;
+}
+.cat-card {
+  position: relative; padding: 14px; border-radius: 16px;
+  background: rgba(255,255,255,0.04); border: 1.5px solid var(--border);
+  cursor: pointer; transition: all 0.18s; display: flex; flex-direction: column; gap: 6px;
+}
+.cat-card:hover { border-color: rgba(139,92,246,0.55); transform: translateY(-2px); }
+.cat-card.selected {
+  border-color: var(--cyan);
+  background: linear-gradient(145deg, rgba(6,182,212,0.18), rgba(139,92,246,0.16));
+  box-shadow: 0 0 22px rgba(6,182,212,0.22);
+}
+.cat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cat-emoji { font-size: 1.55rem; }
+.cat-count {
+  font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: rgba(255,255,255,0.08); color: #cbd5e1;
+}
+.cat-name { font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 0.98rem; }
+.cat-desc { font-size: 0.76rem; color: var(--muted); }
+.cat-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+
+/* Settings Grid */
+.settings-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* Online Split Panel */
+.online-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 680px) {
+  .online-split { grid-template-columns: 1fr; }
+  .mode-tabs { grid-template-columns: repeat(3, 1fr); }
+}
+.sub-card {
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px;
+}
+.sub-card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 7px; }
+
+/* Notice banner */
+.notice {
+  padding: 11px 14px; border-radius: 12px; font-size: 0.84rem; line-height: 1.5;
+  background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a; margin-bottom: 12px;
+}
+.notice-info {
+  background: rgba(6, 182, 212, 0.11); border-color: rgba(6, 182, 212, 0.32); color: #cffafe;
+}
+.notice-ok {
+  background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #a7f3d0;
+}
+
+/* Room Lobby */
+.room-code-box {
+  text-align: center; padding: 18px; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(6,182,212,0.14));
+  border: 1px solid rgba(139,92,246,0.45); margin-bottom: 16px;
+}
+.room-code {
+  font-family: 'Prompt', monospace; font-size: clamp(2.1rem, 8vw, 3.3rem);
+  font-weight: 800; letter-spacing: 0.2em; color: #fff;
+  text-shadow: 0 0 28px rgba(6,182,212,0.65); margin: 4px 0 10px;
+}
+.invite-url-row {
+  display: flex; gap: 8px; max-width: 560px; margin: 10px auto 0;
+}
+.invite-url-row input { font-size: 0.8rem; color: #67e8f9; text-align: center; }
+
+.player-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px;
+  margin: 14px 0;
+}
+.player-chip {
+  display: flex; align-items: center; gap: 9px; padding: 10px 12px;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 14px;
+}
+.player-chip .av { font-size: 1.5rem; }
+.player-chip .pname { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-chip .ptag { font-size: 0.7rem; color: var(--cyan); }
+
+/* Game Stage */
+.game-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; margin-bottom: 14px;
+}
+.pill {
+  padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+  background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+}
+.pill-cyan { color: #67e8f9; border-color: rgba(6,182,212,0.4); background: rgba(6,182,212,0.12); }
+.pill-pink { color: #f9a8d4; border-color: rgba(236,72,153,0.4); background: rgba(236,72,153,0.12); }
+
+.stage-card {
+  /* IMPORTANT: Do NOT set overflow: hidden here so Autocomplete dropdown is never clipped! */
+  position: relative; overflow: visible; padding: 22px 18px;
+}
+.vinyl-timer-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px;
+}
+.timer-ring {
+  position: relative; width: 210px; height: 210px; display: grid; place-items: center;
+}
+.timer-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
+.timer-fg {
+  fill: none; stroke: var(--cyan); stroke-width: 10; stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s linear, stroke 0.25s;
+  filter: drop-shadow(0 0 8px rgba(6,182,212,0.65));
+}
+
+/* Vinyl Disc Blind Shield */
+.vinyl {
+  width: 166px; height: 166px; border-radius: 50%; position: relative;
+  background:
+    radial-gradient(circle at center, #0d1020 0 18%, transparent 18.5%),
+    repeating-radial-gradient(circle at center, #121528 0 3px, #1d223d 3.5px 6px);
+  border: 3px solid rgba(139,92,246,0.45);
+  box-shadow: 0 0 30px rgba(139,92,246,0.35), inset 0 0 18px rgba(0,0,0,0.8);
+  display: grid; place-items: center; overflow: hidden;
+}
+.vinyl.spinning { animation: spin 4.2s linear infinite; }
+.vinyl-center {
+  width: 66px; height: 66px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--violet), var(--pink));
+  display: grid; place-items: center; text-align: center;
+  color: #fff; font-family: 'Prompt', sans-serif; font-weight: 800; font-size: 1.45rem;
+  box-shadow: 0 0 16px rgba(236,72,153,0.65); z-index: 2;
+}
+.vinyl-art {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 0.35s; border-radius: 50%;
+}
+.vinyl.revealed .vinyl-art { opacity: 1; }
+.vinyl.revealed .vinyl-center { opacity: 0; pointer-events: none; }
+
+.audio-status {
+  font-size: 0.88rem; font-weight: 600; color: #cbd5e1;
+  display: flex; align-items: center; gap: 8px; min-height: 24px;
+}
+.eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
+.eq i {
+  display: block; width: 3.5px; height: 4px; border-radius: 2px;
+  background: linear-gradient(to top, var(--violet), var(--cyan));
+}
+.eq.playing i { animation: eqBounce 0.7s ease-in-out infinite alternate; }
+.eq.playing i:nth-child(2) { animation-delay: 0.15s; }
+.eq.playing i:nth-child(3) { animation-delay: 0.3s; }
+.eq.playing i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes eqBounce { to { height: 16px; } }
+
+/* Typing Autocomplete */
+.guess-area { position: relative; z-index: 25; max-width: 580px; margin: 0 auto; }
+.ac-wrap { position: relative; display: flex; gap: 8px; }
+.ac-input-box { position: relative; flex: 1; }
+.ac-input {
+  width: 100%; padding: 14px 40px 14px 16px; border-radius: 14px;
+  background: rgba(6, 8, 18, 0.92); border: 2px solid rgba(139,92,246,0.55);
+  color: #fff; font-size: 1rem; font-family: inherit; outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.ac-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(6,182,212,0.2); }
+.ac-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; display: none;
+  font-size: 0.85rem; line-height: 1;
+}
+.ac-dropdown {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+  max-height: 265px; overflow-y: auto; z-index: 999;
+  background: #10142a; border: 1.5px solid rgba(6,182,212,0.55);
+  border-radius: 14px; box-shadow: 0 18px 48px rgba(0,0,0,0.72);
+  display: none;
+}
+.ac-dropdown.open { display: block; }
+.ac-item {
+  padding: 11px 14px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.12s;
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover, .ac-item.active { background: rgba(139,92,246,0.28); }
+.ac-item .t { font-weight: 600; font-size: 0.94rem; color: #f8fafc; }
+.ac-item .a { font-size: 0.78rem; color: #94a3b8; white-space: nowrap; }
+.ac-item mark { background: rgba(6,182,212,0.32); color: #a5f3fc; border-radius: 4px; padding: 0 2px; }
+.ac-empty { padding: 12px 14px; color: var(--muted); font-size: 0.86rem; text-align: center; }
+
+/* Choices Grid */
+.choices-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 620px; margin: 0 auto;
+}
+@media (max-width: 520px) { .choices-grid { grid-template-columns: 1fr; } }
+.choice-btn {
+  padding: 14px 16px; border-radius: 14px; text-align: left;
+  background: rgba(255,255,255,0.05); border: 1.5px solid var(--border);
+  color: var(--text); cursor: pointer; transition: all 0.15s; font-family: inherit;
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--violet); background: rgba(139,92,246,0.16); transform: translateY(-1px); }
+.choice-btn .ct { font-weight: 700; font-size: 0.96rem; display: block; }
+.choice-btn .ca { font-size: 0.78rem; color: var(--muted); }
+.choice-btn.selected { border-color: var(--cyan); background: rgba(6,182,212,0.22); }
+.choice-btn.correct { border-color: var(--green); background: rgba(16,185,129,0.25); }
+.choice-btn.wrong { border-color: var(--red); background: rgba(239,68,68,0.22); }
+
+/* Answer Reveal Card */
+.reveal-box {
+  margin-top: 16px; padding: 16px; border-radius: 16px;
+  background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
+  text-align: center;
+}
+.reveal-box.miss { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.35); }
+.reveal-title { font-family: 'Prompt', sans-serif; font-size: 1.35rem; font-weight: 800; color: #fff; margin: 4px 0 2px; }
+.reveal-artist { color: #67e8f9; font-weight: 600; font-size: 0.95rem; }
+
+/* Live Leaderboard */
+.board-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.board-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 12px;
+}
+.board-row.me { border-color: rgba(6,182,212,0.55); background: rgba(6,182,212,0.1); }
+.board-rank { width: 26px; text-align: center; font-weight: 800; font-family: 'Prompt', sans-serif; color: var(--amber); }
+.board-name { flex: 1; font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-score { font-family: 'Prompt', sans-serif; font-weight: 800; color: #a5f3fc; }
+.board-delta { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; min-width: 48px; text-align: right; }
+
+/* Party Teams */
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
+.team-card {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px; text-align: center;
+}
+.team-score { font-family: 'Prompt', sans-serif; font-size: 1.9rem; font-weight: 800; color: var(--cyan); margin: 4px 0 8px; }
+.team-btns { display: flex; gap: 6px; justify-content: center; }
+
+/* Podium */
+.podium {
+  display: flex; align-items: flex-end; justify-content: center; gap: 12px;
+  margin: 20px 0; min-height: 190px;
+}
+.pod {
+  width: 112px; max-width: 30vw; text-align: center; display: flex; flex-direction: column; align-items: center;
+}
+.pod-av { font-size: 2.1rem; margin-bottom: 4px; }
+.pod-name { font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-bar {
+  width: 100%; border-radius: 14px 14px 6px 6px; padding: 10px 6px;
+  font-family: 'Prompt', sans-serif; font-weight: 800; color: #fff;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 2px;
+}
+.pod-1 .pod-bar { height: 132px; background: linear-gradient(180deg, #f59e0b, #b45309); }
+.pod-2 .pod-bar { height: 100px; background: linear-gradient(180deg, #94a3b8, #475569); }
+.pod-3 .pod-bar { height: 78px; background: linear-gradient(180deg, #cd7f32, #78350f); }
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 2000; background: rgba(4, 6, 14, 0.78);
+  backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
+  background: #101428; border: 1px solid var(--border-glow); border-radius: 20px; padding: 20px;
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-head h2 { margin: 0; font-size: 1.2rem; }
+.song-table-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.86rem;
+}
+.song-table-row .meta { flex: 1; min-width: 0; }
+.song-table-row .st { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-table-row .sa { font-size: 0.76rem; color: var(--muted); }
+
+/* Toast */
+.toast-wrap {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 3000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  max-width: 92vw;
+}
+.toast {
+  background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(139,92,246,0.55);
+  color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5); text-align: center;
+}
+
+/* Confetti Canvas */
+#confettiCanvas { position: fixed; inset: 0; z-index: 1500; pointer-events: none; }
+
+.helper-steps { margin: 8px 0 0; padding-left: 18px; font-size: 0.84rem; color: #cbd5e1; line-height: 1.65; }
+.flex-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mt-12 { margin-top: 12px; }
+.text-muted { color: var(--muted); font-size: 0.84rem; }
+.text-center { text-align: center; }
+</style>
+</head>
+<body>
+<div class="aurora"><span></span><span></span><span></span></div>
+<canvas id="confettiCanvas"></canvas>
+<audio id="audioEl" preload="auto" playsinline></audio>
+
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand" onclick="goHomeConfirm()">
+      <div class="brand-disc"></div>
+      <span>ทายเพลง 10 วิ!</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm" id="btnTestAudio" onclick="testLiveAudio()">🎧 ทดสอบเสียงจริง</button>
+      <button class="btn btn-sm" onclick="openManager()">🎵 จัดการเพลง</button>
+      <button class="btn btn-sm" onclick="openHelpModal()">❓ วิธีแชร์ลิงก์</button>
+    </div>
+  </header>
+
+  <!-- HOME SCREEN -->
+  <section id="screenHome" class="screen active">
+    <div class="hero">
+      <div class="hero-badge">🌐 PeerJS Multiplayer • ลิงก์ชวนเพื่อนจริง ไม่ต้องมีเซิร์ฟเวอร์</div>
+      <h1>ทายเพลงไทย 10 วิ!</h1>
+      <p>ฟังตัวอย่างเพลงจริงจาก Apple Music TH & Deezer แข่งพิมพ์ตอบพร้อม Autocomplete หรือ 4 ตัวเลือก เล่นออนไลน์กับเพื่อนข้ามเครื่องด้วยลิงก์เดียว!</p>
+    </div>
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs">
+      <div class="mode-tab active" data-mode="online" onclick="selectMode('online')">
+        <span class="mt-icon">🌐</span>
+        <span class="mt-title">ออนไลน์กับเพื่อน</span>
+        <span class="mt-sub">สร้างห้อง/แชร์ลิงก์ P2P</span>
+      </div>
+      <div class="mode-tab" data-mode="solo" onclick="selectMode('solo')">
+        <span class="mt-icon">🎧</span>
+        <span class="mt-title">เล่นคนเดียว</span>
+        <span class="mt-sub">ฝึกหูแข่งเวลา</span>
+      </div>
+      <div class="mode-tab" data-mode="party" onclick="selectMode('party')">
+        <span class="mt-icon">🎉</span>
+        <span class="mt-title">ปาร์ตี้ 1 เครื่อง</span>
+        <span class="mt-sub">แบ่งทีมแข่งสด</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <!-- Category Picker -->
+      <div class="field">
+        <label>1. เลือกหมวดเพลง (กด ⚡ ดึงเพิ่มให้ครบ 50 เพลงจาก Apple Music TH ได้)</label>
+        <div class="cat-grid" id="catGrid"></div>
+      </div>
+
+      <!-- Shared Game Settings -->
+      <div class="settings-row">
+        <div class="field">
+          <label>จำนวนข้อ</label>
+          <select id="selRounds">
+            <option value="5">5 ข้อ (ไวๆ)</option>
+            <option value="10" selected>10 ข้อ (มาตรฐาน)</option>
+            <option value="15">15 ข้อ (มันส์กำลังดี)</option>
+            <option value="20">20 ข้อ (สายลุย)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>เวลาฟัง/ทาย</label>
+          <select id="selDuration">
+            <option value="10" selected>10 วินาที</option>
+            <option value="15">15 วินาที</option>
+            <option value="20">20 วินาที</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>รูปแบบการตอบ</label>
+          <select id="selGuessType">
+            <option value="type" selected>⌨️ พิมพ์ตอบ + เลือกชื่อเพลง</option>
+            <option value="choice">🔘 4 ตัวเลือก</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Online Panel -->
+      <div id="panelOnline">
+        <div id="fileWarn" class="notice" style="display:none;">
+          ⚠️ ตอนนี้คุณเปิดไฟล์จากเครื่อง (<code>file://</code>) — เพื่อสร้าง <b>ลิงก์ส่งให้เพื่อนทาง LINE</b> ให้นำไฟล์ <code>index.html</code> (หรือไฟล์ <code>.zip</code>) ไปลากวางบน <b>Netlify Drop</b> หรือ <b>GitHub Pages</b> ก่อนครับ (กดปุ่ม "❓ วิธีแชร์ลิงก์" ด้านบนดูขั้นตอนได้เลย)
+        </div>
+        <div class="sub-card" style="margin-bottom:12px;">
+          <div class="settings-row" style="margin-bottom:6px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>ชื่อเล่นของคุณ</label>
+              <input id="inNickname" class="input" maxlength="18" placeholder="เช่น บอส, มิ้นท์, โอม..." />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>เลือกตัวละคร</label>
+              <div class="avatars" id="avatarPicker"></div>
+            </div>
+          </div>
+        </div>
+        <div class="online-split">
+          <div class="sub-card">
+            <h3>👑 สร้างห้องใหม่ (เป็นโฮสต์)</h3>
+            <p class="text-muted" style="margin:0 0 12px;">เลือกหมวดเพลงด้านบน แล้วกดสร้างห้องเพื่อรับรหัส 4 ตัว + ลิงก์ชวนเพื่อน</p>
+            <button class="btn btn-primary btn-lg" style="width:100%;" id="btnCreateRoom" onclick="createOnlineRoom()">✨ สร้างห้องออนไลน์</button>
+          </div>
+          <div class="sub-card">
+            <h3>🚪 เข้าห้องเพื่อน</h3>
+            <div class="field" style="margin-bottom:10px;">
+              <input id="inJoinCode" class="input" maxlength="6" placeholder="กรอกรหัสห้อง 4 ตัว เช่น A7K9" style="text-transform:uppercase; letter-spacing:0.15em; text-align:center; font-weight:700; font-family:'Prompt',sans-serif;" />
+            </div>
+            <button class="btn btn-cyan btn-lg" style="width:100%;" id="btnJoinRoom" onclick="joinOnlineRoom()">เข้าห้องเลย</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Solo Panel -->
+      <div id="panelSolo" style="display:none;">
+        <button class="btn btn-primary btn-lg" style="width:100%;" onclick="startSoloGame()">🎧 เริ่มเล่นคนเดียว!</button>
+      </div>
+
+      <!-- Party Panel -->
+      <div id="panelParty" style="display:none;">
+        <div class="notice notice-info">โหมดปาร์ตี้ 1 เครื่อง: เปิดเพลงจากมือถือ/โน้ตบุ๊กเครื่องเดียวให้เพื่อนแข่งตอบ แล้วกด +1 ให้ทีมที่ตอบถูกได้เลย</div>
+        <button class="btn btn-primary btn-lg" style="width:100%;" onclick="startPartyGame()">🎉 เริ่มเกมปาร์ตี้!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE LOBBY SCREEN -->
+  <section id="screenLobby" class="screen">
+    <div class="card">
+      <div class="room-code-box">
+        <div style="font-size:0.84rem; color:#c4b5fd; font-weight:600;">รหัสห้องสำหรับบอกเพื่อน</div>
+        <div class="room-code" id="lobbyCode">----</div>
+        <div class="flex-row" style="justify-content:center;">
+          <button class="btn btn-sm btn-cyan" onclick="copyRoomCode()">📋 คัดลอกรหัส</button>
+          <button class="btn btn-sm btn-primary" onclick="copyInviteLink()">🔗 คัดลอกลิงก์ชวนเพื่อน</button>
+          <button class="btn btn-sm btn-line" onclick="shareToLine()">💬 ส่งเข้า LINE</button>
+        </div>
+        <div class="invite-url-row">
+          <input id="lobbyInviteUrl" class="input" readonly />
+        </div>
+      </div>
+
+      <div class="notice notice-info flex-row" style="justify-content:space-between;">
+        <span>📱 <b>มือถือ/iPhone:</b> กดปุ่มนี้ 1 ครั้งเพื่อปลดล็อกเสียงเพลงก่อนเริ่มเกม</span>
+        <button class="btn btn-sm btn-green" id="btnUnlockAudio" onclick="unlockAudioGesture()">🔊 เปิดเสียงพร้อมเล่น</button>
+      </div>
+
+      <div class="flex-row" style="justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">👥 ผู้เล่นในห้อง (<span id="lobbyPlayerCount">1</span>)</h3>
+        <span class="pill pill-cyan" id="lobbyCatLabel">หมวด: -</span>
+      </div>
+      <div class="player-grid" id="lobbyPlayers"></div>
+
+      <div id="lobbyHostControls" class="mt-12">
+        <p class="text-muted text-center" style="margin:0 0 10px;">รอเพื่อนเข้ามาครบแล้ว กดเริ่มเกมได้เลย! (เข้ามากลางเกมไม่ได้ แนะนำรอเพื่อนครบก่อนนะ)</p>
+        <div class="flex-row" style="justify-content:center;">
+          <button class="btn btn-primary btn-lg" onclick="hostStartGame()">🚀 เริ่มเกมพร้อมกัน!</button>
+          <button class="btn btn-danger" onclick="leaveRoom()">ออกจากห้อง</button>
+        </div>
+      </div>
+      <div id="lobbyGuestControls" class="mt-12 text-center" style="display:none;">
+        <p class="text-muted" style="margin:0 0 10px;">⏳ รอเจ้าของห้องกดเริ่มเกม...</p>
+        <button class="btn btn-danger" onclick="leaveRoom()">ออกจากห้อง</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="screenGame" class="screen">
+    <div class="game-head">
+      <div class="flex-row">
+        <span class="pill pill-cyan" id="gRoundPill">ข้อ 1 / 10</span>
+        <span class="pill" id="gCatPill">-</span>
+        <span class="pill pill-pink" id="gRoomPill" style="display:none;">ห้อง ----</span>
+      </div>
+      <div class="flex-row">
+        <span class="pill" id="gProgressPill" style="display:none;">ตอบแล้ว 0/0</span>
+        <button class="btn btn-sm" onclick="toggleMute()" id="btnMute">🔊</button>
+        <button class="btn btn-sm btn-danger" onclick="quitGameConfirm()">ออก</button>
+      </div>
+    </div>
+
+    <div class="card stage-card">
+      <div class="vinyl-timer-wrap">
+        <div class="timer-ring">
+          <svg viewBox="0 0 220 220">
+            <circle class="timer-bg" cx="110" cy="110" r="96"></circle>
+            <circle class="timer-fg" id="timerCircle" cx="110" cy="110" r="96" stroke-dasharray="603.19" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="vinyl" id="vinylDisc">
+            <img id="vinylArt" class="vinyl-art" src="" alt="" />
+            <div class="vinyl-center" id="timerNum">10</div>
+          </div>
+        </div>
+        <div class="audio-status">
+          <span class="eq" id="eqBars"><i></i><i></i><i></i><i></i></span>
+          <span id="audioStatusText">กำลังเตรียมเพลง...</span>
+        </div>
+        <div class="flex-row" id="manualPlayWrap" style="display:none; justify-content:center;">
+          <button class="btn btn-green btn-sm" onclick="forcePlayCurrentAudio()">▶️ แตะเพื่อฟังเพลง</button>
+        </div>
+      </div>
+
+      <!-- Typing Autocomplete Input -->
+      <div id="guessTypeArea" class="guess-area">
+        <div class="ac-wrap">
+          <div class="ac-input-box">
+            <input id="acInput" class="ac-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์ชื่อเพลง หรือชื่อศิลปิน..." />
+            <button id="acClear" class="ac-clear" onclick="clearAcInput()" title="ล้าง">×</button>
+            <div id="acDropdown" class="ac-dropdown"></div>
+          </div>
+          <button class="btn btn-primary" id="btnSubmitType" onclick="submitTypedGuess()">ส่งคำตอบ</button>
+        </div>
+        <div id="guessStatusMsg" class="text-center text-muted mt-12" style="min-height:20px;"></div>
+      </div>
+
+      <!-- 4-Choice Area -->
+      <div id="guessChoiceArea" class="choices-grid" style="display:none;"></div>
+
+      <!-- Party Manual Controls -->
+      <div id="partyControls" style="display:none; margin-top:14px;">
+        <div class="flex-row" style="justify-content:center;">
+          <button class="btn btn-cyan" onclick="replayCurrentAudio()">🔁 ฟังซ้ำ</button>
+          <button class="btn btn-primary" onclick="partyReveal()">👀 เฉลยเพลง</button>
+          <button class="btn btn-green" onclick="nextPartyRound()">⏭️ เพลงถัดไป</button>
+        </div>
+        <div class="team-grid" id="partyTeams"></div>
+        <div class="flex-row mt-12" style="justify-content:center;">
+          <button class="btn btn-sm" onclick="addPartyTeam()">+ เพิ่มทีม</button>
+        </div>
+      </div>
+
+      <!-- Reveal Box -->
+      <div id="revealBox" class="reveal-box" style="display:none;">
+        <div id="revealBadge" style="font-weight:700; font-size:0.9rem;"></div>
+        <div class="reveal-title" id="revealTitle">-</div>
+        <div class="reveal-artist" id="revealArtist">-</div>
+        <div id="revealSub" class="text-muted mt-12" style="font-size:0.84rem;"></div>
+        <div class="flex-row mt-12" style="justify-content:center;" id="revealActions"></div>
+      </div>
+    </div>
+
+    <!-- Live Leaderboard (Online & Solo score) -->
+    <div class="card mt-12" id="liveBoardCard">
+      <div class="flex-row" style="justify-content:space-between;">
+        <h3 style="margin:0; font-size:0.98rem;">🏆 คะแนนสด</h3>
+        <span class="text-muted" id="liveBoardHint">ตอบไวได้คะแนนเยอะ!</span>
+      </div>
+      <div class="board-list" id="liveBoardList"></div>
+    </div>
+  </section>
+
+  <!-- END / PODIUM SCREEN -->
+  <section id="screenEnd" class="screen">
+    <div class="card text-center">
+      <div class="hero-badge">🏁 จบเกมแล้ว!</div>
+      <h1 style="margin:4px 0 6px; font-size:2rem;" id="endTitle">สรุปผลการแข่งขัน</h1>
+      <p class="text-muted" id="endSubtitle" style="margin:0;">-</p>
+
+      <div class="podium" id="endPodium"></div>
+      <div class="board-list" id="endBoardList" style="max-width:520px; margin:16px auto;"></div>
+
+      <div class="flex-row" style="justify-content:center; margin-top:20px;">
+        <button class="btn btn-primary btn-lg" id="btnPlayAgain" onclick="playAgain()">🔄 เล่นอีกรอบ</button>
+        <button class="btn btn-lg" onclick="goHomeClean()">🏠 กลับหน้าแรก</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Song Manager Modal -->
+<div class="modal-backdrop" id="modalManager" onclick="if(event.target===this) closeModal('modalManager')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🎵 จัดการคลังเพลง (<span id="mgrTotal">0</span> เพลง)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modalManager')">✕ ปิด</button>
+    </div>
+    <div class="settings-row">
+      <select id="mgrCatFilter" onchange="renderManagerList()">
+        <option value="all">ทุกหมวด</option>
+        <option value="2000s">เพลงดังยุค 2000</option>
+        <option value="90s">เพลงดังยุค 90</option>
+        <option value="tattoocolour">Tattoo Colour</option>
+        <option value="loso">LOSO</option>
+        <option value="100m">เพลงไทย 100 ล้านวิว</option>
+        <option value="sillyfools">Silly Fools</option>
+      </select>
+      <input id="mgrSearch" class="input" placeholder="ค้นหาเพลง/ศิลปิน..." oninput="renderManagerList()" />
+      <button class="btn btn-cyan btn-sm" onclick="autoFillSelectedMgr()">⚡ ดึงเพิ่มให้ครบ 50</button>
+    </div>
+    <div class="sub-card" style="margin-bottom:12px;">
+      <div class="settings-row" style="margin-bottom:0;">
+        <input id="addTitle" class="input" placeholder="ชื่อเพลงใหม่" />
+        <input id="addArtist" class="input" placeholder="ศิลปิน" />
+        <select id="addCat">
+          <option value="2000s">ยุค 2000</option>
+          <option value="90s">ยุค 90</option>
+          <option value="tattoocolour">Tattoo Colour</option>
+          <option value="loso">LOSO</option>
+          <option value="100m">100 ล้านวิว</option>
+          <option value="sillyfools">Silly Fools</option>
+        </select>
+        <button class="btn btn-green btn-sm" onclick="addCustomSong()">+ เพิ่มเพลง</button>
+      </div>
+    </div>
+    <div id="mgrList" style="max-height:340px; overflow-y:auto;"></div>
+    <div class="flex-row mt-12" style="justify-content:space-between;">
+      <button class="btn btn-danger btn-sm" onclick="resetSongsDefault()">รีเซ็ตคลังเพลงเริ่มต้น</button>
+      <span class="text-muted" style="font-size:0.78rem;">เพลงที่ดึงเพิ่มจะถูกบันทึกในเบราว์เซอร์ของคุณ</span>
+    </div>
+  </div>
+</div>
+
+<!-- Help / Hosting Guide Modal -->
+<div class="modal-backdrop" id="modalHelp" onclick="if(event.target===this) closeModal('modalHelp')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🔗 วิธีเอาไฟล์ไปสร้างลิงก์แชร์เพื่อน (ฟรี 1 นาที)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modalHelp')">✕ ปิด</button>
+    </div>
+    <p class="text-muted" style="margin-top:0;">ไฟล์เกมนี้เขียนมาแบบ <b>PeerJS P2P</b> เล่นข้ามเครื่องได้จริงเมื่ออัปโหลดขึ้นเว็บโฮสต์ฟรีครับ เลือกทำแบบใดแบบหนึ่ง:</p>
+    <div class="sub-card" style="margin-bottom:10px;">
+      <h3 style="margin:0 0 6px;">วิธีที่ 1: Netlify Drop (ง่ายสุด ไม่ต้องสมัครยาก)</h3>
+      <ol class="helper-steps">
+        <li>ดาวน์โหลดไฟล์ <code>thai-song-quiz-share.zip</code> หรือ <code>index.html</code> ลงเครื่อง</li>
+        <li>เปิดเว็บ <code>https://app.netlify.com/drop</code></li>
+        <li>ลากไฟล์ <code>.zip</code> (หรือโฟลเดอร์ที่มีไฟล์ <code>index.html</code> อยู่ข้างใน) ไปวางกลางหน้า</li>
+        <li>รอไม่กี่วินาที จะได้ลิงก์จริง (เช่น <code>https://...netlify.app</code>) เปิดแล้วสร้างห้อง → กด <b>"คัดลอกลิงก์ชวนเพื่อน"</b> ส่งเข้า LINE ได้เลย!</li>
+      </ol>
+    </div>
+    <div class="sub-card" style="margin-bottom:10px;">
+      <h3 style="margin:0 0 6px;">วิธีที่ 2: GitHub Pages</h3>
+      <ol class="helper-steps">
+        <li>สร้าง Repository ใหม่แบบ Public บน GitHub แล้วอัปโหลดไฟล์ <code>index.html</code></li>
+        <li>ไปที่ Settings → Pages → เลือก branch <code>main</code> แล้วกด Save</li>
+        <li>จะได้ลิงก์ <code>https://ชื่อผู้ใช้.github.io/ชื่อรีโป/</code> ส่งให้เพื่อนเล่นได้เลย</li>
+      </ol>
+    </div>
+    <div class="notice">
+      <b>💡 เคล็ดลับบนมือถือ / LINE:</b> ถ้าเพื่อนเปิดลิงก์จาก LINE แล้วเสียงไม่ดัง หรือต่อห้องไม่ติด (มักเจอในเน็ตมือถือบางค่ายที่บล็อก P2P) ให้เพื่อนกดเมนู <code>...</code> มุมขวาบน → <b>"เปิดด้วยเบราว์เซอร์เริ่มต้น (Chrome/Safari)"</b> หรือลองสลับ Wi-Fi/Hotspot และกดปุ่ม <b>"เปิดเสียงพร้อมเล่น"</b> ในห้องรอครับ
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ================= CONFIG & DATA =================
+const STORAGE_KEY = 'thaiSongQuiz_peer_v1';
+const PEER_PREFIX = 'tsqth26-';
+const AVATARS = ['😎','🎤','🎸','🎧','🔥','👑','🦊','🐱','🐼','🦄','⚡','🎶'];
+const CATEGORIES = [
+  { id: '2000s', name: 'เพลงดังยุค 2000', emoji: '📀', desc: 'Bodyslam, Potato, BIG ASS, CLASH...', fetchTerms: ['Bodyslam','Potato','BIG ASS','Endorphine','CLASH','PALMY','Scrubb'] },
+  { id: '90s', name: 'เพลงดังยุค 90', emoji: '📼', desc: 'Moderndog, Pause, เบิร์ด, อัสนี-วสันต์...', fetchTerms: ['Moderndog','เบิร์ด ธงไชย','ใหม่ เจริญปุระ','อัสนี วสันต์','มอส ปฏิภาณ','Blackhead','ทาทา ยัง'] },
+  { id: 'tattoocolour', name: 'Tattoo Colour', emoji: '🌈', desc: 'ขาหมู, โกหก, ฟ้า, ซินเดอเรลล่า...', fetchTerms: ['Tattoo Colour','แทททูคัลเลอร์'] },
+  { id: 'loso', name: 'LOSO', emoji: '🎸', desc: 'ซมซาน, ใจสั่งมา, แม่, อะไรก็ยอม...', fetchTerms: ['LOSO','Sek Loso','เสก โลโซ','โลโซ'] },
+  { id: '100m', name: 'เพลงไทย 100 ล้านวิว', emoji: '🔥', desc: 'Labanoon, Three Man Down, NONT...', fetchTerms: ['Labanoon','Three Man Down','Tilly Birds','Paper Planes','COCKTAIL','NONT TANONT','Atom Chanakan'] },
+  { id: 'sillyfools', name: 'Silly Fools', emoji: '🤘', desc: 'จิ๊จ๊ะ, ขี้หึง, วัดใจ, น้ำลาย...', fetchTerms: ['Silly Fools','ซิลลี่ ฟูลส์'] },
+  { id: 'mix', name: 'All-Star Mix', emoji: '🌟', desc: 'สุ่มรวมมันส์ทุกหมวดหมู่!', fetchTerms: [] }
+];
+
+const DEFAULT_SONGS = [{"id": "s1", "cat": "2000s", "title": "เล่นของสูง", "artist": "BIG ASS", "previewUrl": "", "artwork": ""}, {"id": "s2", "cat": "2000s", "title": "ยาพิษ", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s3", "cat": "2000s", "title": "ความเชื่อ", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s4", "cat": "2000s", "title": "งมงาย", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s5", "cat": "2000s", "title": "อกหัก", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s6", "cat": "2000s", "title": "ชีวิตเป็นของเรา", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s7", "cat": "2000s", "title": "แสงสุดท้าย", "artist": "Bodyslam", "previewUrl": "", "artwork": ""}, {"id": "s8", "cat": "2000s", "title": "ขอบคุณที่รักกัน", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s9", "cat": "2000s", "title": "ปากดี", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s10", "cat": "2000s", "title": "รักแท้ดูแลไม่ได้", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s11", "cat": "2000s", "title": "เพียงพอ", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s12", "cat": "2000s", "title": "กล้าพอไหม", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s13", "cat": "2000s", "title": "แพ้กลางคืน", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s14", "cat": "2000s", "title": "เพื่อนสนิท", "artist": "Endorphine", "previewUrl": "", "artwork": ""}, {"id": "s15", "cat": "2000s", "title": "น้ำเต็มแก้ว", "artist": "Endorphine", "previewUrl": "", "artwork": ""}, {"id": "s16", "cat": "2000s", "title": "สิ่งสำคัญ", "artist": "Endorphine", "previewUrl": "", "artwork": ""}, {"id": "s17", "cat": "2000s", "title": "อย่าทำให้ฟ้าผิดหวัง", "artist": "Endorphine", "previewUrl": "", "artwork": ""}, {"id": "s18", "cat": "2000s", "title": "อยากร้องดังดัง", "artist": "PALMY", "previewUrl": "", "artwork": ""}, {"id": "s19", "cat": "2000s", "title": "Tick Tock", "artist": "PALMY", "previewUrl": "", "artwork": ""}, {"id": "s20", "cat": "2000s", "title": "แปดโมงเช้าวันอังคาร", "artist": "PALMY", "previewUrl": "", "artwork": ""}, {"id": "s21", "cat": "2000s", "title": "ดินแดนแห่งความรัก", "artist": "Crescendo", "previewUrl": "", "artwork": ""}, {"id": "s22", "cat": "2000s", "title": "ใจกลางความเจ็บปวด", "artist": "Crescendo", "previewUrl": "", "artwork": ""}, {"id": "s23", "cat": "2000s", "title": "เหงา", "artist": "Peacemaker", "previewUrl": "", "artwork": ""}, {"id": "s24", "cat": "2000s", "title": "เรื่องบนเตียง", "artist": "Peacemaker", "previewUrl": "", "artwork": ""}, {"id": "s25", "cat": "2000s", "title": "ความอ่อนแอ", "artist": "Boy Peacemaker", "previewUrl": "", "artwork": ""}, {"id": "s26", "cat": "2000s", "title": "ส่วนเกิน", "artist": "Boy Peacemaker", "previewUrl": "", "artwork": ""}, {"id": "s27", "cat": "2000s", "title": "ฤดูร้อน", "artist": "Paradox", "previewUrl": "", "artwork": ""}, {"id": "s28", "cat": "2000s", "title": "มีแต่เธอ", "artist": "Paradox", "previewUrl": "", "artwork": ""}, {"id": "s29", "cat": "2000s", "title": "ขอเช็ดน้ำตา", "artist": "CLASH", "previewUrl": "", "artwork": ""}, {"id": "s30", "cat": "2000s", "title": "โรคประจำตัว", "artist": "CLASH", "previewUrl": "", "artwork": ""}, {"id": "s31", "cat": "2000s", "title": "ไฟรัก", "artist": "CLASH", "previewUrl": "", "artwork": ""}, {"id": "s32", "cat": "2000s", "title": "ยิ้มเข้าไว้", "artist": "CLASH", "previewUrl": "", "artwork": ""}, {"id": "s33", "cat": "2000s", "title": "ซบที่อกฉัน", "artist": "CLASH", "previewUrl": "", "artwork": ""}, {"id": "s34", "cat": "2000s", "title": "ฝุ่น", "artist": "BIG ASS", "previewUrl": "", "artwork": ""}, {"id": "s35", "cat": "2000s", "title": "อย่างน้อย", "artist": "BIG ASS", "previewUrl": "", "artwork": ""}, {"id": "s36", "cat": "2000s", "title": "พรหมลิขิต", "artist": "BIG ASS", "previewUrl": "", "artwork": ""}, {"id": "s37", "cat": "2000s", "title": "ก่อนตาย", "artist": "BIG ASS", "previewUrl": "", "artwork": ""}, {"id": "s38", "cat": "2000s", "title": "บอกสักคำ", "artist": "Kala", "previewUrl": "", "artwork": ""}, {"id": "s39", "cat": "2000s", "title": "เธอเป็นแฟนฉันแล้ว", "artist": "Kala", "previewUrl": "", "artwork": ""}, {"id": "s40", "cat": "2000s", "title": "คิดถึงฉันไหมเวลาที่เธอ...", "artist": "Taxi", "previewUrl": "", "artwork": ""}, {"id": "s41", "cat": "2000s", "title": "นางฟ้ากับควาย", "artist": "Taxi", "previewUrl": "", "artwork": ""}, {"id": "s42", "cat": "2000s", "title": "ผู้ชายคนนี้กำลังหมดแรง", "artist": "อ๊อฟ ปองศักดิ์", "previewUrl": "", "artwork": ""}, {"id": "s43", "cat": "2000s", "title": "จุดอ่อนของฉันอยู่ที่หัวใจ", "artist": "อ๊อฟ ปองศักดิ์", "previewUrl": "", "artwork": ""}, {"id": "s44", "cat": "2000s", "title": "แทงข้างหลัง...ทะลุถึงหัวใจ", "artist": "อ๊อฟ ปองศักดิ์", "previewUrl": "", "artwork": ""}, {"id": "s45", "cat": "2000s", "title": "ใกล้", "artist": "Scrubb", "previewUrl": "", "artwork": ""}, {"id": "s46", "cat": "2000s", "title": "ทุกอย่าง", "artist": "Scrubb", "previewUrl": "", "artwork": ""}, {"id": "s47", "cat": "2000s", "title": "เข้ากันดี", "artist": "Scrubb", "previewUrl": "", "artwork": ""}, {"id": "s48", "cat": "2000s", "title": "คู่กัน", "artist": "Scrubb", "previewUrl": "", "artwork": ""}, {"id": "s49", "cat": "2000s", "title": "ต่อหน้าฉัน (เธอทำอย่างนั้นได้อย่างไร)", "artist": "D2B", "previewUrl": "", "artwork": ""}, {"id": "s50", "cat": "2000s", "title": "รักไม่ต้องการเวลา", "artist": "Klear", "previewUrl": "", "artwork": ""}, {"id": "s51", "cat": "90s", "title": "บุษบา", "artist": "Moderndog", "previewUrl": "", "artwork": ""}, {"id": "s52", "cat": "90s", "title": "ก่อน", "artist": "Moderndog", "previewUrl": "", "artwork": ""}, {"id": "s53", "cat": "90s", "title": "ตาสว่าง", "artist": "Moderndog", "previewUrl": "", "artwork": ""}, {"id": "s54", "cat": "90s", "title": "ก้อนหินละเมอ", "artist": "Soul After Six", "previewUrl": "", "artwork": ""}, {"id": "s55", "cat": "90s", "title": "ปาฏิหาริย์", "artist": "กบ ทรงสิทธิ์", "previewUrl": "", "artwork": ""}, {"id": "s56", "cat": "90s", "title": "รักเธอทั้งหมดของหัวใจ", "artist": "Pause", "previewUrl": "", "artwork": ""}, {"id": "s57", "cat": "90s", "title": "ที่ว่าง", "artist": "Pause", "previewUrl": "", "artwork": ""}, {"id": "s58", "cat": "90s", "title": "ข้อความ", "artist": "Pause", "previewUrl": "", "artwork": ""}, {"id": "s59", "cat": "90s", "title": "ยื้อ", "artist": "Pause", "previewUrl": "", "artwork": ""}, {"id": "s60", "cat": "90s", "title": "กุมภาพันธ์", "artist": "ปีเตอร์ คอร์ป ไดเรนดัล", "previewUrl": "", "artwork": ""}, {"id": "s61", "cat": "90s", "title": "ชายคนหนึ่ง", "artist": "ปีเตอร์ คอร์ป ไดเรนดัล", "previewUrl": "", "artwork": ""}, {"id": "s62", "cat": "90s", "title": "ตัวปลอม", "artist": "Hydra", "previewUrl": "", "artwork": ""}, {"id": "s63", "cat": "90s", "title": "ไว้ใจ", "artist": "Hydra", "previewUrl": "", "artwork": ""}, {"id": "s64", "cat": "90s", "title": "ดึกแล้ว", "artist": "Hydra", "previewUrl": "", "artwork": ""}, {"id": "s65", "cat": "90s", "title": "ไม่รักดี", "artist": "Paper Jam", "previewUrl": "", "artwork": ""}, {"id": "s66", "cat": "90s", "title": "พริกขี้หนู", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s67", "cat": "90s", "title": "ถ่านไฟเก่า", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s68", "cat": "90s", "title": "คู่กัด", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s69", "cat": "90s", "title": "ซ่อมได้", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s70", "cat": "90s", "title": "ก้อนหินกับนาฬิกา", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s71", "cat": "90s", "title": "สัญญาต้องเป็นสัญญา", "artist": "เบิร์ด ธงไชย", "previewUrl": "", "artwork": ""}, {"id": "s72", "cat": "90s", "title": "ควักหัวใจ", "artist": "ใหม่ เจริญปุระ", "previewUrl": "", "artwork": ""}, {"id": "s73", "cat": "90s", "title": "แพ้ใจ", "artist": "ใหม่ เจริญปุระ", "previewUrl": "", "artwork": ""}, {"id": "s74", "cat": "90s", "title": "กลับดึก", "artist": "ใหม่ เจริญปุระ", "previewUrl": "", "artwork": ""}, {"id": "s75", "cat": "90s", "title": "สุดฤทธิ์สุดเดช", "artist": "ใหม่ เจริญปุระ", "previewUrl": "", "artwork": ""}, {"id": "s76", "cat": "90s", "title": "ยอมรับคนเดียว", "artist": "ติ๊ก ชีโร่", "previewUrl": "", "artwork": ""}, {"id": "s77", "cat": "90s", "title": "มนุษย์ค้างคาว", "artist": "ติ๊ก ชีโร่", "previewUrl": "", "artwork": ""}, {"id": "s78", "cat": "90s", "title": "ออกมาเต้น", "artist": "ติ๊ก ชีโร่", "previewUrl": "", "artwork": ""}, {"id": "s79", "cat": "90s", "title": "รักเธอเสมอ", "artist": "อัสนี-วสันต์", "previewUrl": "", "artwork": ""}, {"id": "s80", "cat": "90s", "title": "ได้อย่างเสียอย่าง", "artist": "อัสนี-วสันต์", "previewUrl": "", "artwork": ""}, {"id": "s81", "cat": "90s", "title": "เธอปันใจ", "artist": "อัสนี-วสันต์", "previewUrl": "", "artwork": ""}, {"id": "s82", "cat": "90s", "title": "คงเดิม", "artist": "อัสนี-วสันต์", "previewUrl": "", "artwork": ""}, {"id": "s83", "cat": "90s", "title": "คนสุดท้าย", "artist": "อัสนี-วสันต์", "previewUrl": "", "artwork": ""}, {"id": "s84", "cat": "90s", "title": "เหลวไหล", "artist": "มอส ปฏิภาณ", "previewUrl": "", "artwork": ""}, {"id": "s85", "cat": "90s", "title": "สลัดสะบัด", "artist": "มอส ปฏิภาณ", "previewUrl": "", "artwork": ""}, {"id": "s86", "cat": "90s", "title": "ไม่รักก็บ้า", "artist": "มอส ปฏิภาณ", "previewUrl": "", "artwork": ""}, {"id": "s87", "cat": "90s", "title": "ด้วยรักและปลาทู", "artist": "มอส ปฏิภาณ", "previewUrl": "", "artwork": ""}, {"id": "s88", "cat": "90s", "title": "เพียงกระซิบ", "artist": "Blackhead", "previewUrl": "", "artwork": ""}, {"id": "s89", "cat": "90s", "title": "ยืนยัน", "artist": "Blackhead", "previewUrl": "", "artwork": ""}, {"id": "s90", "cat": "90s", "title": "อยู่ไปไม่มีเธอ", "artist": "Blackhead", "previewUrl": "", "artwork": ""}, {"id": "s91", "cat": "90s", "title": "โอ๊ะ...โอ๊ย", "artist": "ทาทา ยัง", "previewUrl": "", "artwork": ""}, {"id": "s92", "cat": "90s", "title": "พรุ่งนี้ไม่สาย", "artist": "ทาทา ยัง", "previewUrl": "", "artwork": ""}, {"id": "s93", "cat": "90s", "title": "รบกวนมารักกัน", "artist": "ทาทา ยัง", "previewUrl": "", "artwork": ""}, {"id": "s94", "cat": "90s", "title": "เกรงใจ", "artist": "Raptor", "previewUrl": "", "artwork": ""}, {"id": "s95", "cat": "90s", "title": "รมณ์บ่จอย", "artist": "ลิฟท์-ออย", "previewUrl": "", "artwork": ""}, {"id": "s96", "cat": "90s", "title": "ไม่ต้องมีคำบรรยาย", "artist": "Mr. Team", "previewUrl": "", "artwork": ""}, {"id": "s97", "cat": "90s", "title": "เจ้าช่อมาลี", "artist": "Mr. Team", "previewUrl": "", "artwork": ""}, {"id": "s98", "cat": "90s", "title": "เอาไปเลย", "artist": "Micro", "previewUrl": "", "artwork": ""}, {"id": "s99", "cat": "90s", "title": "บอกมาคำเดียว", "artist": "Micro", "previewUrl": "", "artwork": ""}, {"id": "s100", "cat": "90s", "title": "เก็บตะวัน", "artist": "อิทธิ พลางกูร", "previewUrl": "", "artwork": ""}, {"id": "s101", "cat": "tattoocolour", "title": "ขาหมู", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s102", "cat": "tattoocolour", "title": "โกหก", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s103", "cat": "tattoocolour", "title": "ฟ้า", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s104", "cat": "tattoocolour", "title": "ซินเดอเรลล่า", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s105", "cat": "tattoocolour", "title": "เกาะร้าง ห่างรัก", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s106", "cat": "tattoocolour", "title": "ฝากที", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s107", "cat": "tattoocolour", "title": "รักแรกพบ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s108", "cat": "tattoocolour", "title": "จำทำไม", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s109", "cat": "tattoocolour", "title": "เปิดเพลงไหน เปิดเมื่อไหร่ ก็ยังสวยงาม", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s110", "cat": "tattoocolour", "title": "เธอต้องมีฉัน", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s111", "cat": "tattoocolour", "title": "เจ้าพระยา", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s112", "cat": "tattoocolour", "title": "ร้อนของ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s113", "cat": "tattoocolour", "title": "ลับสุดยอด", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s114", "cat": "tattoocolour", "title": "คืนนี้สบาย", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s115", "cat": "tattoocolour", "title": "ซ่อนหา", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s116", "cat": "tattoocolour", "title": "คนสวย", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s117", "cat": "tattoocolour", "title": "โปรดเถอะ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s118", "cat": "tattoocolour", "title": "บ้านของฉัน", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s119", "cat": "tattoocolour", "title": "จากกันด้วยดี", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s120", "cat": "tattoocolour", "title": "โอกาสสุดท้าย", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s121", "cat": "tattoocolour", "title": "เพลงของเรา", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s122", "cat": "tattoocolour", "title": "อยากรู้...เสมอมา", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s123", "cat": "tattoocolour", "title": "เธอไม่อาจเอารักไปจากหัวใจ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s124", "cat": "tattoocolour", "title": "เผด็จเกิร์ล", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s125", "cat": "tattoocolour", "title": "เย็นไว้โยม", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s126", "cat": "tattoocolour", "title": "ใจเกเร", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s127", "cat": "tattoocolour", "title": "ตั้งใจเรียน", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s128", "cat": "tattoocolour", "title": "Super CarCare", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s129", "cat": "tattoocolour", "title": "ฉันรักเธอ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s130", "cat": "tattoocolour", "title": "แค่นั้นจริงๆ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s131", "cat": "tattoocolour", "title": "รอยจูบ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s132", "cat": "tattoocolour", "title": "อากาศร้อนๆ", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s133", "cat": "tattoocolour", "title": "One Night Stand", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s134", "cat": "tattoocolour", "title": "เนรมิตเอง", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s135", "cat": "tattoocolour", "title": "เซา", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s136", "cat": "tattoocolour", "title": "อย่าอยู่เลย", "artist": "Tattoo Colour", "previewUrl": "", "artwork": ""}, {"id": "s137", "cat": "loso", "title": "ซมซาน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s138", "cat": "loso", "title": "ใจสั่งมา", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s139", "cat": "loso", "title": "แม่", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s140", "cat": "loso", "title": "14 อีกครั้ง", "artist": "Sek Loso", "previewUrl": "", "artwork": ""}, {"id": "s141", "cat": "loso", "title": "อะไรก็ยอม", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s142", "cat": "loso", "title": "มอ'ไซค์รับจ้าง", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s143", "cat": "loso", "title": "ฉันหรือเธอ (ที่เปลี่ยนไป)", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s144", "cat": "loso", "title": "เคยรักฉันบ้างไหม", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s145", "cat": "loso", "title": "เราและนาย", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s146", "cat": "loso", "title": "ไม่ต้องห่วงฉัน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s147", "cat": "loso", "title": "จักรยานสีแดง", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s148", "cat": "loso", "title": "พันธ์ทิพย์", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s149", "cat": "loso", "title": "คุณเธอ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s150", "cat": "loso", "title": "ฝนตกที่หน้าต่าง", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s151", "cat": "loso", "title": "แม้ว่า", "artist": "Sek Loso", "previewUrl": "", "artwork": ""}, {"id": "s152", "cat": "loso", "title": "เลิกแล้วต่อกัน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s153", "cat": "loso", "title": "รอยยิ้มนักสู้", "artist": "Sek Loso", "previewUrl": "", "artwork": ""}, {"id": "s154", "cat": "loso", "title": "คืนจันทร์", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s155", "cat": "loso", "title": "5 นาที", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s156", "cat": "loso", "title": "อยากเห็นหน้าคุณ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s157", "cat": "loso", "title": "คนบ้า", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s158", "cat": "loso", "title": "หมาเห่าเครื่องบิน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s159", "cat": "loso", "title": "เงิน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s160", "cat": "loso", "title": "อมพระมาพูด", "artist": "Sek Loso", "previewUrl": "", "artwork": ""}, {"id": "s161", "cat": "loso", "title": "คิดถึง", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s162", "cat": "loso", "title": "สาหัส", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s163", "cat": "loso", "title": "ไม่ตายหรอกเธอ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s164", "cat": "loso", "title": "เส้นทางลูกผู้ชาย", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s165", "cat": "loso", "title": "แทบขาดใจ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s166", "cat": "loso", "title": "ห้ามใจ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s167", "cat": "loso", "title": "เสียใจ", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s168", "cat": "loso", "title": "ร็อกแอนด์โรล", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s169", "cat": "loso", "title": "ผู้ชนะ", "artist": "Sek Loso", "previewUrl": "", "artwork": ""}, {"id": "s170", "cat": "loso", "title": "เกลียดตัวเอง", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s171", "cat": "loso", "title": "ชูสองนิ้ว", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s172", "cat": "loso", "title": "เพื่อน", "artist": "LOSO", "previewUrl": "", "artwork": ""}, {"id": "s173", "cat": "100m", "title": "เชือกวิเศษ", "artist": "Labanoon", "previewUrl": "", "artwork": ""}, {"id": "s174", "cat": "100m", "title": "แพ้ทาง", "artist": "Labanoon", "previewUrl": "", "artwork": ""}, {"id": "s175", "cat": "100m", "title": "พลังงานจน", "artist": "Labanoon", "previewUrl": "", "artwork": ""}, {"id": "s176", "cat": "100m", "title": "ใจกลางเมือง", "artist": "Labanoon", "previewUrl": "", "artwork": ""}, {"id": "s177", "cat": "100m", "title": "คู่คอง", "artist": "ก้อง ห้วยไร่", "previewUrl": "", "artwork": ""}, {"id": "s178", "cat": "100m", "title": "ไสว่าสิบ่ถิ่มกัน", "artist": "ก้อง ห้วยไร่", "previewUrl": "", "artwork": ""}, {"id": "s179", "cat": "100m", "title": "คำแพง", "artist": "แซ็ค ชุมแพ", "previewUrl": "", "artwork": ""}, {"id": "s180", "cat": "100m", "title": "ผู้สาวขาเลาะ", "artist": "ลำไย ไหทองคำ", "previewUrl": "", "artwork": ""}, {"id": "s181", "cat": "100m", "title": "เลิกคุยทั้งอำเภอเพื่อเธอคนเดียว", "artist": "ลิลลี่ ได้หมดถ้าสดชื่น", "previewUrl": "", "artwork": ""}, {"id": "s182", "cat": "100m", "title": "ทรงอย่างแบด (Bad Boy)", "artist": "Paper Planes", "previewUrl": "", "artwork": ""}, {"id": "s183", "cat": "100m", "title": "เสแสร้ง (Pretend)", "artist": "Paper Planes", "previewUrl": "", "artwork": ""}, {"id": "s184", "cat": "100m", "title": "ฝนตกไหม", "artist": "Three Man Down", "previewUrl": "", "artwork": ""}, {"id": "s185", "cat": "100m", "title": "ฝันถึงแฟนเก่า", "artist": "Three Man Down", "previewUrl": "", "artwork": ""}, {"id": "s186", "cat": "100m", "title": "ข้างกัน (City)", "artist": "Three Man Down", "previewUrl": "", "artwork": ""}, {"id": "s187", "cat": "100m", "title": "ถ้าเธอรักฉันจริง", "artist": "Three Man Down", "previewUrl": "", "artwork": ""}, {"id": "s188", "cat": "100m", "title": "วันเกิดฉันปีนี้", "artist": "Three Man Down", "previewUrl": "", "artwork": ""}, {"id": "s189", "cat": "100m", "title": "เลือดกรุ๊ปบี", "artist": "CHRRISSA", "previewUrl": "", "artwork": ""}, {"id": "s190", "cat": "100m", "title": "พิง", "artist": "NONT TANONT", "previewUrl": "", "artwork": ""}, {"id": "s191", "cat": "100m", "title": "โต๊ะริม (melt)", "artist": "NONT TANONT", "previewUrl": "", "artwork": ""}, {"id": "s192", "cat": "100m", "title": "รักแรก (First Love)", "artist": "NONT TANONT", "previewUrl": "", "artwork": ""}, {"id": "s193", "cat": "100m", "title": "ซ่อนกลิ่น", "artist": "PALMY", "previewUrl": "", "artwork": ""}, {"id": "s194", "cat": "100m", "title": "คิดแต่ไม่ถึง (Same Page?)", "artist": "Tilly Birds", "previewUrl": "", "artwork": ""}, {"id": "s195", "cat": "100m", "title": "เพื่อนเล่น ไม่เล่นเพื่อน (Just Being Friendly)", "artist": "Tilly Birds", "previewUrl": "", "artwork": ""}, {"id": "s196", "cat": "100m", "title": "ถ้าเราเจอกันอีก (Until Then)", "artist": "Tilly Birds", "previewUrl": "", "artwork": ""}, {"id": "s197", "cat": "100m", "title": "พบกันใหม่", "artist": "Polycat", "previewUrl": "", "artwork": ""}, {"id": "s198", "cat": "100m", "title": "อาวรณ์", "artist": "Polycat", "previewUrl": "", "artwork": ""}, {"id": "s199", "cat": "100m", "title": "ภาพจำ", "artist": "ป๊อบ ปองกูล", "previewUrl": "", "artwork": ""}, {"id": "s200", "cat": "100m", "title": "สลักจิต", "artist": "ป๊อบ ปองกูล", "previewUrl": "", "artwork": ""}, {"id": "s201", "cat": "100m", "title": "ปล่อย", "artist": "ป๊อบ ปองกูล", "previewUrl": "", "artwork": ""}, {"id": "s202", "cat": "100m", "title": "ดึงดัน", "artist": "COCKTAIL", "previewUrl": "", "artwork": ""}, {"id": "s203", "cat": "100m", "title": "คุกเข่า", "artist": "COCKTAIL", "previewUrl": "", "artwork": ""}, {"id": "s204", "cat": "100m", "title": "เธอ", "artist": "COCKTAIL", "previewUrl": "", "artwork": ""}, {"id": "s205", "cat": "100m", "title": "คู่ชีวิต", "artist": "COCKTAIL", "previewUrl": "", "artwork": ""}, {"id": "s206", "cat": "100m", "title": "ทิ้งไว้กลางทาง", "artist": "Potato", "previewUrl": "", "artwork": ""}, {"id": "s207", "cat": "100m", "title": "รักติดไซเรน (My Ambulance)", "artist": "ICE PARIS & PEARWAH", "previewUrl": "", "artwork": ""}, {"id": "s208", "cat": "100m", "title": "กอดเสาเถียง", "artist": "ปรีชา ปัดภัย", "previewUrl": "", "artwork": ""}, {"id": "s209", "cat": "100m", "title": "ขัดใจ", "artist": "COLORPiTCH", "previewUrl": "", "artwork": ""}, {"id": "s210", "cat": "100m", "title": "เรื่องที่ขอ", "artist": "Lula", "previewUrl": "", "artwork": ""}, {"id": "s211", "cat": "100m", "title": "ไกลแค่ไหน คือ ใกล้", "artist": "Getsunova", "previewUrl": "", "artwork": ""}, {"id": "s212", "cat": "100m", "title": "คนไม่จำเป็น", "artist": "Getsunova", "previewUrl": "", "artwork": ""}, {"id": "s213", "cat": "100m", "title": "ขอ", "artist": "Lomosonic", "previewUrl": "", "artwork": ""}, {"id": "s214", "cat": "100m", "title": "อ้าว", "artist": "Atom Chanakan", "previewUrl": "", "artwork": ""}, {"id": "s215", "cat": "100m", "title": "ทางของฝุ่น (Dust)", "artist": "Atom Chanakan", "previewUrl": "", "artwork": ""}, {"id": "s216", "cat": "100m", "title": "PLEASE", "artist": "Atom Chanakan", "previewUrl": "", "artwork": ""}, {"id": "s217", "cat": "100m", "title": "ไม่เคย", "artist": "25 hours", "previewUrl": "", "artwork": ""}, {"id": "s218", "cat": "100m", "title": "ยินดีที่ไม่รู้จัก", "artist": "25 hours", "previewUrl": "", "artwork": ""}, {"id": "s219", "cat": "100m", "title": "ตราบธุลีดิน", "artist": "ปู่จ๋าน ลองไมค์", "previewUrl": "", "artwork": ""}, {"id": "s220", "cat": "100m", "title": "ธาตุทองซาวด์", "artist": "YOUNGOHM", "previewUrl": "", "artwork": ""}, {"id": "s221", "cat": "100m", "title": "นะหน้าทอง", "artist": "โจอี้ ภูวศิษฐ์", "previewUrl": "", "artwork": ""}, {"id": "s222", "cat": "100m", "title": "ลาลาลอย (100%)", "artist": "The TOYS", "previewUrl": "", "artwork": ""}, {"id": "s223", "cat": "100m", "title": "วาดไว้ (recall)", "artist": "BOWKYLION", "previewUrl": "", "artwork": ""}, {"id": "s224", "cat": "100m", "title": "เป็นทุกอย่าง", "artist": "Room39", "previewUrl": "", "artwork": ""}, {"id": "s225", "cat": "100m", "title": "พูดไม่คิด", "artist": "Season Five", "previewUrl": "", "artwork": ""}, {"id": "s226", "cat": "100m", "title": "ทน", "artist": "SPRITE & GUYGEEGEE", "previewUrl": "", "artwork": ""}, {"id": "s227", "cat": "100m", "title": "พิจารณา (Consider)", "artist": "Musketeers", "previewUrl": "", "artwork": ""}, {"id": "s228", "cat": "sillyfools", "title": "จิ๊จ๊ะ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s229", "cat": "sillyfools", "title": "ขี้หึง", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s230", "cat": "sillyfools", "title": "วัดใจ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s231", "cat": "sillyfools", "title": "น้ำลาย", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s232", "cat": "sillyfools", "title": "ผิดที่ไว้ใจ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s233", "cat": "sillyfools", "title": "ไหนว่าจะไม่หลอกกัน", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s234", "cat": "sillyfools", "title": "แกล้ง", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s235", "cat": "sillyfools", "title": "ไม่", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s236", "cat": "sillyfools", "title": "คนที่ฆ่าฉัน", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s237", "cat": "sillyfools", "title": "เพลงนี้เกี่ยวกับความรัก", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s238", "cat": "sillyfools", "title": "อย่าบอกว่ารัก", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s239", "cat": "sillyfools", "title": "บ้าบอ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s240", "cat": "sillyfools", "title": "คิดถึง", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s241", "cat": "sillyfools", "title": "หนึ่งเดียวของฉัน", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s242", "cat": "sillyfools", "title": "แพ้ความอ่อนแอ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s243", "cat": "sillyfools", "title": "จงเรียกเธอว่านางพญา", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s244", "cat": "sillyfools", "title": "เมื่อรักฉันเกิด", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s245", "cat": "sillyfools", "title": "พอแล้ว", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s246", "cat": "sillyfools", "title": "แค่คน", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s247", "cat": "sillyfools", "title": "นางฟ้า", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s248", "cat": "sillyfools", "title": "สู้ไม่ได้", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s249", "cat": "sillyfools", "title": "ผู้ยิ่งใหญ่", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s250", "cat": "sillyfools", "title": "โง่", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s251", "cat": "sillyfools", "title": "เบื่อ", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s252", "cat": "sillyfools", "title": "เพียงรัก", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s253", "cat": "sillyfools", "title": "หน้าไม่อาย", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s254", "cat": "sillyfools", "title": "พ่อ-แม่-ลูก", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s255", "cat": "sillyfools", "title": "ฝัน", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s256", "cat": "sillyfools", "title": "ใจเดียว", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}, {"id": "s257", "cat": "sillyfools", "title": "ตูมตาม", "artist": "Silly Fools", "previewUrl": "", "artwork": ""}];
+
+// State
+let songs = loadSongs();
+let selectedMode = 'online';
+let selectedCat = '2000s';
+let selectedAvatar = AVATARS[0];
+let audioEl = document.getElementById('audioEl');
+let isMuted = false;
+let currentPreviewUrl = '';
+let timerInterval = null;
+let roundDeadline = 0;
+let roundDurationSec = 10;
+let roundStartedAt = 0;
+let acActiveIndex = -1;
+let acMatches = [];
+let hasAnsweredThisRound = false;
+let currentSongObj = null;
+let currentRoundChoices = [];
+let streamCache = {}; // key -> {previewUrl, artwork}
+
+// Game Session State
+let gameMode = 'solo'; // 'online' | 'solo' | 'party'
+let isHost = false;
+let peer = null;
+let hostConn = null; // guest -> host
+let guestConns = {}; // host -> {peerId: DataConnection}
+let myId = '';
+let myName = '';
+let roomCode = '';
+let players = {}; // peerId -> {id, name, avatar, score, streak, isHost, answered, lastDelta, lastCorrect}
+let extraCatalog = []; // synced songs added by host
+let soloScore = 0;
+let soloStreak = 0;
+let soloResults = [];
+let deck = [];
+let usedIds = new Set();
+let roundIdx = 0;
+let totalRounds = 10;
+let roundPhase = 'idle'; // idle | loading | playing | reveal | ended
+let partyTeams = [
+  { name: 'ทีม A', score: 0 },
+  { name: 'ทีม B', score: 0 }
+];
+let currentRoundAnswers = {}; // peerId -> {guessTitle, guessArtist, elapsedMs, correct, points}
+let countdownWaitTimer = null;
+
+// ================= INIT =================
+function init() {
+  if (location.protocol === 'file:') {
+    document.getElementById('fileWarn').style.display = 'block';
+  }
+  const savedNick = localStorage.getItem('tsq_nick') || '';
+  if (savedNick) document.getElementById('inNickname').value = savedNick;
+  const savedAv = localStorage.getItem('tsq_av');
+  if (savedAv && AVATARS.includes(savedAv)) selectedAvatar = savedAv;
+
+  renderAvatars();
+  renderCategories();
+
+  // Check ?room=XXXX invite param
+  const params = new URLSearchParams(location.search);
+  const invitedRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 6);
+  if (invitedRoom) {
+    document.getElementById('inJoinCode').value = invitedRoom;
+    selectMode('online');
+    toast(`🎯 พบห้องที่เพื่อนชวน: ${invitedRoom} — ใส่ชื่อเล่นแล้วกด "เข้าห้องเลย"`);
+  }
+
+  // Audio event bindings
+  audioEl.addEventListener('playing', onAudioActuallyPlaying);
+  audioEl.addEventListener('error', onAudioError);
+
+  // Autocomplete bindings
+  setupAutocomplete();
+}
+
+function loadSongs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_SONGS));
+}
+function saveSongs() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); } catch (e) {}
+}
+
+function normalizeText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/feat\.?.*$/g, '')
+    .replace(/[^a-z0-9\u0E00-\u0E7F]/g, '')
+    .trim();
+}
+
+function toast(msg, ms = 3200) {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, ms);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectMode(mode) {
+  selectedMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('panelOnline').style.display = mode === 'online' ? 'block' : 'none';
+  document.getElementById('panelSolo').style.display = mode === 'solo' ? 'block' : 'none';
+  document.getElementById('panelParty').style.display = mode === 'party' ? 'block' : 'none';
+}
+
+function renderAvatars() {
+  const box = document.getElementById('avatarPicker');
+  box.innerHTML = '';
+  AVATARS.forEach(av => {
+    const el = document.createElement('div');
+    el.className = 'avatar-opt' + (av === selectedAvatar ? ' selected' : '');
+    el.textContent = av;
+    el.onclick = () => {
+      selectedAvatar = av;
+      localStorage.setItem('tsq_av', av);
+      renderAvatars();
+    };
+    box.appendChild(el);
+  });
+}
+
+function getCatCount(catId) {
+  if (catId === 'mix') return songs.length;
+  return songs.filter(s => s.cat === catId).length;
+}
+
+function renderCategories() {
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const cnt = getCatCount(cat.id);
+    const card = document.createElement('div');
+    card.className = 'cat-card' + (cat.id === selectedCat ? ' selected' : '');
+    card.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      selectedCat = cat.id;
+      renderCategories();
+    };
+    const fillBtn = (cat.id !== 'mix' && cnt < 50)
+      ? `<button class="btn btn-sm btn-cyan" style="width:100%;" onclick="autoFillCategory('${cat.id}', this)">⚡ ดึงเพิ่มให้ครบ 50</button>`
+      : (cat.id !== 'mix' ? `<span style="font-size:0.74rem; color:#6ee7b7; font-weight:600;">✅ ครบ ${cnt} เพลงแล้ว</span>` : '');
+    card.innerHTML = `
+      <div class="cat-top">
+        <span class="cat-emoji">${cat.emoji}</span>
+        <span class="cat-count">${cnt} เพลง</span>
+      </div>
+      <div class="cat-name">${cat.name}</div>
+      <div class="cat-desc">${cat.desc}</div>
+      ${fillBtn ? `<div class="cat-actions">${fillBtn}</div>` : ''}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ================= JSONP AUDIO ENGINE (Apple Music TH + Global + Deezer) =================
+let jsonpCounter = 0;
+function jsonpRequest(url, timeoutMs = 5500) {
+  return new Promise((resolve, reject) => {
+    const cb = '__tsq_cb_' + (++jsonpCounter) + '_' + Math.floor(Math.random()*9999);
+    let done = false;
+    const script = document.createElement('script');
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      cleanup();
+      reject(new Error('timeout'));
+    }, timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[cb] = (data) => {
+      if (done) return;
+      done = true;
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      if (done) return;
+      done = true;
+      cleanup();
+      reject(new Error('script_error'));
+    };
+    const sep = url.includes('?') ? '&' : '?';
+    script.src = url + sep + 'callback=' + cb;
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchPlayablePreview(song) {
+  if (song.previewUrl && song.previewUrl.startsWith('http')) {
+    return { previewUrl: song.previewUrl, artwork: song.artwork || '' };
+  }
+  const cacheKey = normalizeText(song.title) + '|' + normalizeText(song.artist);
+  if (streamCache[cacheKey]) return streamCache[cacheKey];
+
+  const q = `${song.title} ${song.artist}`.trim();
+  const normTarget = normalizeText(song.title);
+
+  // Helper to pick best track
+  const pickItunes = (results) => {
+    if (!Array.isArray(results)) return null;
+    const withPrev = results.filter(r => r.previewUrl);
+    if (!withPrev.length) return null;
+    let best = withPrev.find(r => normalizeText(r.trackName) === normTarget);
+    if (!best) best = withPrev.find(r => normalizeText(r.trackName).includes(normTarget) || normTarget.includes(normalizeText(r.trackName)));
+    return best || withPrev[0];
+  };
+
+  // 1. Apple Music TH
+  try {
+    const data = await jsonpRequest(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&country=TH&limit=8`, 5500);
+    const hit = pickItunes(data && data.results);
+    if (hit) {
+      const res = { previewUrl: hit.previewUrl, artwork: (hit.artworkUrl100 || '').replace('100x100','300x300') };
+      streamCache[cacheKey] = res;
+      return res;
+    }
+  } catch (e) {}
+
+  // 2. Apple Music Global (fallback)
+  try {
+    const data = await jsonpRequest(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=8`, 5000);
+    const hit = pickItunes(data && data.results);
+    if (hit) {
+      const res = { previewUrl: hit.previewUrl, artwork: (hit.artworkUrl100 || '').replace('100x100','300x300') };
+      streamCache[cacheKey] = res;
+      return res;
+    }
+  } catch (e) {}
+
+  // 3. Deezer API JSONP (fallback)
+  try {
+    const data = await jsonpRequest(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&output=jsonp&limit=8`, 5000);
+    const list = data && data.data ? data.data.filter(d => d.preview) : [];
+    if (list.length) {
+      let best = list.find(d => normalizeText(d.title) === normTarget) || list[0];
+      const res = { previewUrl: best.preview, artwork: (best.album && best.album.cover_medium) || '' };
+      streamCache[cacheKey] = res;
+      return res;
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+async function autoFillCategory(catId, btnEl) {
+  const cat = CATEGORIES.find(c => c.id === catId);
+  if (!cat || !cat.fetchTerms.length) return;
+  const target = 50;
+  const existingKeys = new Set(songs.filter(s => s.cat === catId).map(s => normalizeText(s.title)));
+  if (existingKeys.size >= target) {
+    toast(`หมวด ${cat.name} ครบ ${existingKeys.size} เพลงแล้ว!`);
+    return;
+  }
+  const oldText = btnEl ? btnEl.textContent : '';
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ กำลังดึง...'; }
+
+  let added = 0;
+  for (const term of cat.fetchTerms) {
+    if (existingKeys.size >= target) break;
+    try {
+      const data = await jsonpRequest(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=TH&limit=30`, 6500);
+      const results = (data && data.results) || [];
+      for (const r of results) {
+        if (existingKeys.size >= target) break;
+        if (!r.previewUrl || !r.trackName) continue;
+        const cleanTitle = r.trackName.replace(/\s*\((Remaster|Live|Acoustic|Version|Karaoke)[^)]*\)/gi, '').trim();
+        const key = normalizeText(cleanTitle);
+        if (!key || existingKeys.has(key)) continue;
+        if (/instrumental|karaoke|backing track/i.test(r.trackName)) continue;
+        existingKeys.add(key);
+        songs.push({
+          id: 'api_' + Date.now() + '_' + Math.floor(Math.random()*99999),
+          cat: catId,
+          title: cleanTitle,
+          artist: r.artistName || term,
+          previewUrl: r.previewUrl,
+          artwork: (r.artworkUrl100 || '').replace('100x100','300x300')
+        });
+        added++;
+      }
+    } catch (e) {}
+  }
+
+  saveSongs();
+  renderCategories();
+  if (document.getElementById('modalManager').classList.contains('open')) renderManagerList();
+  if (btnEl) { btnEl.disabled = false; btnEl.textContent = oldText; }
+  toast(added > 0 ? `✅ ดึงเพิ่ม ${added} เพลงเข้าหมวด ${cat.name} แล้ว!` : 'ไม่พบเพลงใหม่เพิ่ม (อาจติดเน็ตหรือครบแล้ว)');
+}
+
+function unlockAudioGesture() {
+  try {
+    audioEl.volume = 0.01;
+    audioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const p = audioEl.play();
+    if (p && p.then) {
+      p.then(() => {
+        audioEl.pause();
+        audioEl.volume = isMuted ? 0 : 1;
+        const btn = document.getElementById('btnUnlockAudio');
+        if (btn) { btn.textContent = '✅ พร้อมเล่นแล้ว'; btn.disabled = true; }
+        toast('🔊 ปลดล็อกเสียงสำเร็จ!');
+      }).catch(() => {
+        audioEl.volume = isMuted ? 0 : 1;
+        toast('แตะอีกครั้งเพื่ออนุญาตเสียงบนมือถือ');
+      });
+    }
+  } catch (e) {}
+}
+
+let isTestingAudio = false;
+async function testLiveAudio() {
+  const btn = document.getElementById('btnTestAudio');
+  if (isTestingAudio) {
+    audioEl.pause();
+    isTestingAudio = false;
+    btn.textContent = '🎧 ทดสอบเสียงจริง';
+    return;
+  }
+  btn.textContent = '⏳ กำลังโหลด...';
+  try {
+    const sample = { title: 'ขาหมู', artist: 'Tattoo Colour' };
+    const found = await fetchPlayablePreview(sample);
+    if (!found) throw new Error('no stream');
+    audioEl.src = found.previewUrl;
+    audioEl.volume = isMuted ? 0 : 1;
+    await audioEl.play();
+    isTestingAudio = true;
+    btn.textContent = '⏹️ หยุดทดสอบ (ขาหมู)';
+    toast('✅ สตรีมเสียงจริงใช้งานได้ปกติ! กำลังเล่น: ขาหมู - Tattoo Colour');
+    setTimeout(() => {
+      if (isTestingAudio) {
+        audioEl.pause();
+        isTestingAudio = false;
+        btn.textContent = '🎧 ทดสอบเสียงจริง';
+      }
+    }, 6500);
+  } catch (e) {
+    btn.textContent = '🎧 ทดสอบเสียงจริง';
+    toast('❌ โหลดเสียงไม่ได้ ลองเช็กอินเทอร์เน็ตหรือเปิดใน Chrome/Safari');
+  }
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  audioEl.muted = isMuted;
+  audioEl.volume = isMuted ? 0 : 1;
+  document.getElementById('btnMute').textContent = isMuted ? '🔇' : '🔊';
+}
+
+function playPreviewUrl(url) {
+  currentPreviewUrl = url;
+  document.getElementById('manualPlayWrap').style.display = 'none';
+  audioEl.pause();
+  audioEl.currentTime = 0;
+  audioEl.src = url;
+  audioEl.muted = isMuted;
+  audioEl.volume = isMuted ? 0 : 1;
+  const p = audioEl.play();
+  if (p && p.catch) {
+    p.catch(() => {
+      document.getElementById('manualPlayWrap').style.display = 'flex';
+      setAudioStatus('แตะปุ่ม "▶️ แตะเพื่อฟังเพลง" ด้านล่างเพื่อเปิดเสียง', false);
+    });
+  }
+}
+
+function forcePlayCurrentAudio() {
+  if (!currentPreviewUrl) return;
+  if (audioEl.src !== currentPreviewUrl) audioEl.src = currentPreviewUrl;
+  audioEl.play().then(() => {
+    document.getElementById('manualPlayWrap').style.display = 'none';
+  }).catch(() => toast('กรุณาปิดโหมดเงียบหรือเช็กการอนุญาตเสียงของเบราว์เซอร์'));
+}
+
+function replayCurrentAudio() {
+  if (!currentPreviewUrl) return;
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {
+    document.getElementById('manualPlayWrap').style.display = 'flex';
+  });
+}
+
+function setAudioStatus(text, playing) {
+  document.getElementById('audioStatusText').textContent = text;
+  document.getElementById('eqBars').classList.toggle('playing', !!playing);
+  document.getElementById('vinylDisc').classList.toggle('spinning', !!playing);
+}
+
+function onAudioActuallyPlaying() {
+  document.getElementById('manualPlayWrap').style.display = 'none';
+  if (roundPhase === 'playing') {
+    setAudioStatus('กำลังเล่นเพลง! รีบทายให้ทันเวลา 🎵', true);
+    if (!timerInterval) startCountdownNow();
+  }
+}
+
+function onAudioError() {
+  if (roundPhase === 'playing' || roundPhase === 'loading') {
+    setAudioStatus('สตรีมสะดุด ลองกดปุ่มเล่นอีกครั้ง', false);
+    document.getElementById('manualPlayWrap').style.display = 'flex';
+  }
+}
+
+// ================= TIMER =================
+const CIRCUMFERENCE = 2 * Math.PI * 96; // 603.19
+function resetTimerUI(sec) {
+  document.getElementById('timerNum').textContent = sec;
+  const fg = document.getElementById('timerCircle');
+  fg.style.strokeDashoffset = 0;
+  fg.style.stroke = '#06b6d4';
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (countdownWaitTimer) { clearTimeout(countdownWaitTimer); countdownWaitTimer = null; }
+}
+
+function startCountdownNow() {
+  stopTimer();
+  roundStartedAt = Date.now();
+  roundDeadline = roundStartedAt + roundDurationSec * 1000;
+  const fg = document.getElementById('timerCircle');
+  timerInterval = setInterval(() => {
+    const remMs = Math.max(0, roundDeadline - Date.now());
+    const remSec = remMs / 1000;
+    document.getElementById('timerNum').textContent = Math.ceil(remSec);
+    const ratio = remMs / (roundDurationSec * 1000);
+    fg.style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
+    if (ratio < 0.3) fg.style.stroke = '#ef4444';
+    else if (ratio < 0.6) fg.style.stroke = '#f59e0b';
+    else fg.style.stroke = '#06b6d4';
+
+    if (remMs <= 0) {
+      stopTimer();
+      onTimeUp();
+    }
+  }, 80);
+}
+
+function onTimeUp() {
+  if (roundPhase !== 'playing') return;
+  if (gameMode === 'solo') {
+    finishSoloRound(false, null, roundDurationSec * 1000);
+  } else if (gameMode === 'party') {
+    audioEl.pause();
+    setAudioStatus('หมดเวลา! เฉลยได้เลย ⏰', false);
+  } else if (gameMode === 'online' && isHost) {
+    hostRevealRound();
+  }
+}
+
+// ================= AUTOCOMPLETE =================
+function getAllSearchableSongs() {
+  const map = new Map();
+  [...songs, ...extraCatalog].forEach(s => {
+    const k = normalizeText(s.title) + '|' + normalizeText(s.artist);
+    if (!map.has(k)) map.set(k, s);
+  });
+  return Array.from(map.values());
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function highlightMatch(text, q) {
+  const safe = escapeHtml(text);
+  if (!q) return safe;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return safe;
+  return escapeHtml(text.slice(0, idx)) + '<mark>' + escapeHtml(text.slice(idx, idx + q.length)) + '</mark>' + escapeHtml(text.slice(idx + q.length));
+}
+
+function setupAutocomplete() {
+  const input = document.getElementById('acInput');
+  const dd = document.getElementById('acDropdown');
+  const clearBtn = document.getElementById('acClear');
+
+  input.addEventListener('input', () => {
+    const val = input.value.trim();
+    clearBtn.style.display = val ? 'block' : 'none';
+    acActiveIndex = -1;
+    renderAcDropdown(val);
+  });
+  input.addEventListener('focus', () => {
+    if (input.value.trim() && !hasAnsweredThisRound) renderAcDropdown(input.value.trim());
+  });
+  input.addEventListener('keydown', (e) => {
+    if (dd.classList.contains('open') && acMatches.length) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        acActiveIndex = (acActiveIndex + 1) % acMatches.length;
+        updateAcHighlight();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        acActiveIndex = (acActiveIndex - 1 + acMatches.length) % acMatches.length;
+        updateAcHighlight();
+      } else if (e.key === 'Escape') {
+        dd.classList.remove('open');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (acActiveIndex >= 0 && acMatches[acActiveIndex]) {
+          pickAcItem(acMatches[acActiveIndex]);
+        } else {
+          submitTypedGuess();
+        }
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      submitTypedGuess();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.ac-input-box')) dd.classList.remove('open');
+  });
+}
+
+function renderAcDropdown(val) {
+  const dd = document.getElementById('acDropdown');
+  if (!val) { dd.classList.remove('open'); acMatches = []; return; }
+  const qLower = val.toLowerCase();
+  const qNorm = normalizeText(val);
+  const all = getAllSearchableSongs();
+  acMatches = all.filter(s => {
+    return s.title.toLowerCase().includes(qLower)
+      || s.artist.toLowerCase().includes(qLower)
+      || (qNorm && (normalizeText(s.title).includes(qNorm) || normalizeText(s.artist).includes(qNorm)));
+  }).slice(0, 14);
+
+  if (!acMatches.length) {
+    dd.innerHTML = `<div class="ac-empty">ไม่พบชื่อนี้ในคลัง (กด "ส่งคำตอบ" เพื่อส่งตรงๆ ได้เลย)</div>`;
+    dd.classList.add('open');
+    return;
+  }
+  dd.innerHTML = acMatches.map((m, i) => `
+    <div class="ac-item" data-idx="${i}">
+      <span class="t">${highlightMatch(m.title, val)}</span>
+      <span class="a">${highlightMatch(m.artist, val)}</span>
+    </div>
+  `).join('');
+  dd.querySelectorAll('.ac-item').forEach(item => {
+    item.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const idx = Number(item.dataset.idx);
+      if (acMatches[idx]) pickAcItem(acMatches[idx]);
+    });
+    item.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const idx = Number(item.dataset.idx);
+      if (acMatches[idx]) pickAcItem(acMatches[idx]);
+    }, { passive: false });
+  });
+  dd.classList.add('open');
+}
+
+function updateAcHighlight() {
+  document.querySelectorAll('#acDropdown .ac-item').forEach((el, i) => {
+    el.classList.toggle('active', i === acActiveIndex);
+    if (i === acActiveIndex) el.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function pickAcItem(song) {
+  document.getElementById('acInput').value = song.title;
+  document.getElementById('acClear').style.display = 'block';
+  document.getElementById('acDropdown').classList.remove('open');
+  submitTypedGuess(song.title, song.artist);
+}
+
+function clearAcInput() {
+  const inp = document.getElementById('acInput');
+  inp.value = '';
+  document.getElementById('acClear').style.display = 'none';
+  document.getElementById('acDropdown').classList.remove('open');
+  inp.focus();
+}
+
+function isGuessCorrect(guessTitle, targetSong) {
+  const g = normalizeText(guessTitle);
+  const t = normalizeText(targetSong.title);
+  if (!g || !t) return false;
+  if (g === t) return true;
+  if (g.length >= 3 && (t.startsWith(g) && g.length >= t.length * 0.72)) return true;
+  if (t.length >= 3 && g.includes(t)) return true;
+  return false;
+}
+
+function calcPoints(correct, elapsedMs) {
+  if (!correct) return 0;
+  const maxMs = roundDurationSec * 1000;
+  const ratio = Math.max(0, Math.min(1, 1 - elapsedMs / maxMs));
+  return Math.round(300 + ratio * 700);
+}
+
+function submitTypedGuess(forcedTitle, forcedArtist) {
+  if (roundPhase !== 'playing' || hasAnsweredThisRound) return;
+  const val = (forcedTitle || document.getElementById('acInput').value || '').trim();
+  if (!val) { toast('พิมพ์ชื่อเพลงก่อนส่งนะครับ'); return; }
+  document.getElementById('acDropdown').classList.remove('open');
+  handleLocalGuessSubmit(val, forcedArtist || '');
+}
+
+function handleLocalGuessSubmit(guessTitle, guessArtist) {
+  if (roundPhase !== 'playing' || hasAnsweredThisRound) return;
+  hasAnsweredThisRound = true;
+  const elapsedMs = roundStartedAt ? Math.max(100, Date.now() - roundStartedAt) : 1000;
+
+  // Lock inputs
+  document.getElementById('acInput').disabled = true;
+  document.getElementById('btnSubmitType').disabled = true;
+  document.querySelectorAll('#guessChoiceArea .choice-btn').forEach(b => b.disabled = true);
+
+  if (gameMode === 'solo') {
+    const ok = isGuessCorrect(guessTitle, currentSongObj);
+    finishSoloRound(ok, guessTitle, elapsedMs);
+  } else if (gameMode === 'online') {
+    document.getElementById('guessStatusMsg').textContent = `✅ ส่งคำตอบแล้ว: "${guessTitle}" — รอเฉลยพร้อมเพื่อน...`;
+    if (isHost) {
+      hostReceiveAnswer(myId, guessTitle, guessArtist, elapsedMs);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'SUBMIT_ANSWER', guessTitle, guessArtist, elapsedMs });
+    }
+  }
+}
+
+function renderChoices(choices, revealTitle = '') {
+  const area = document.getElementById('guessChoiceArea');
+  area.innerHTML = '';
+  choices.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    if (revealTitle) {
+      btn.disabled = true;
+      if (normalizeText(ch.title) === normalizeText(revealTitle)) btn.classList.add('correct');
+    }
+    btn.innerHTML = `<span class="ct">${escapeHtml(ch.title)}</span><span class="ca">${escapeHtml(ch.artist)}</span>`;
+    btn.onclick = () => {
+      if (hasAnsweredThisRound || roundPhase !== 'playing') return;
+      btn.classList.add('selected');
+      handleLocalGuessSubmit(ch.title, ch.artist);
+    };
+    area.appendChild(btn);
+  });
+}
+
+function buildChoicesForSong(song) {
+  const pool = songs.filter(s => s.cat === song.cat && normalizeText(s.title) !== normalizeText(song.title));
+  const fallbackPool = songs.filter(s => normalizeText(s.title) !== normalizeText(song.title));
+  const src = pool.length >= 3 ? pool : fallbackPool;
+  const shuffled = [...src].sort(() => Math.random() - 0.5).slice(0, 3);
+  const all = [{ title: song.title, artist: song.artist }, ...shuffled.map(x => ({ title: x.title, artist: x.artist }))];
+  return all.sort(() => Math.random() - 0.5);
+}
+
+// ================= DECK BUILDER =================
+function buildDeck(catId) {
+  const list = catId === 'mix' ? [...songs] : songs.filter(s => s.cat === catId);
+  return list.sort(() => Math.random() - 0.5);
+}
+
+async function pickNextPlayableSong() {
+  for (let attempt = 0; attempt < Math.min(18, deck.length); attempt++) {
+    const candidate = deck.find(s => !usedIds.has(s.id));
+    if (!candidate) break;
+    usedIds.add(candidate.id);
+    const stream = await fetchPlayablePreview(candidate);
+    if (stream && stream.previewUrl) {
+      return { ...candidate, previewUrl: stream.previewUrl, artwork: stream.artwork || candidate.artwork || '' };
+    }
+  }
+  return null;
+}
+
+function resetGuessUI(guessType) {
+  hasAnsweredThisRound = false;
+  document.getElementById('revealBox').style.display = 'none';
+  document.getElementById('vinylDisc').classList.remove('revealed');
+  document.getElementById('vinylArt').src = '';
+  document.getElementById('guessStatusMsg').textContent = '';
+
+  const typeArea = document.getElementById('guessTypeArea');
+  const choiceArea = document.getElementById('guessChoiceArea');
+  const partyCtrl = document.getElementById('partyControls');
+
+  if (gameMode === 'party') {
+    typeArea.style.display = 'none';
+    choiceArea.style.display = 'none';
+    partyCtrl.style.display = 'block';
+    renderPartyTeams();
+  } else if (guessType === 'choice') {
+    typeArea.style.display = 'none';
+    choiceArea.style.display = 'grid';
+    partyCtrl.style.display = 'none';
+  } else {
+    typeArea.style.display = 'block';
+    choiceArea.style.display = 'none';
+    partyCtrl.style.display = 'none';
+    const inp = document.getElementById('acInput');
+    inp.value = ''; inp.disabled = false;
+    document.getElementById('acClear').style.display = 'none';
+    document.getElementById('acDropdown').classList.remove('open');
+    document.getElementById('btnSubmitType').disabled = false;
+    setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 120);
+  }
+}
+
+// ================= SOLO MODE =================
+function startSoloGame() {
+  gameMode = 'solo';
+  totalRounds = Number(document.getElementById('selRounds').value);
+  roundDurationSec = Number(document.getElementById('selDuration').value);
+  roundIdx = 0;
+  soloScore = 0;
+  soloStreak = 0;
+  soloResults = [];
+  usedIds = new Set();
+  deck = buildDeck(selectedCat);
+  if (!deck.length) { toast('หมวดนี้ไม่มีเพลง กรุณาเพิ่มเพลงก่อน'); return; }
+  unlockAudioGesture();
+
+  document.getElementById('gRoomPill').style.display = 'none';
+  document.getElementById('gProgressPill').style.display = 'none';
+  document.getElementById('liveBoardCard').style.display = 'block';
+  const catName = (CATEGORIES.find(c => c.id === selectedCat) || {}).name || '-';
+  document.getElementById('gCatPill').textContent = catName;
+  showScreen('screenGame');
+  renderSoloBoard();
+  nextSoloRound();
+}
+
+async function nextSoloRound() {
+  roundIdx++;
+  if (roundIdx > totalRounds) {
+    showEndScreen();
+    return;
+  }
+  stopTimer();
+  roundPhase = 'loading';
+  const guessType = document.getElementById('selGuessType').value;
+  resetGuessUI(guessType);
+  resetTimerUI(roundDurationSec);
+  document.getElementById('gRoundPill').textContent = `ข้อ ${roundIdx} / ${totalRounds}`;
+  setAudioStatus('🔍 กำลังค้นหาเสียงเพลงจริง...', false);
+
+  const song = await pickNextPlayableSong();
+  if (!song) {
+    toast('หาตัวอย่างเพลงเพิ่มไม่ได้แล้ว จบรอบเลยครับ');
+    showEndScreen();
+    return;
+  }
+  currentSongObj = song;
+  if (guessType === 'choice') {
+    currentRoundChoices = buildChoicesForSong(song);
+    renderChoices(currentRoundChoices);
+  }
+  roundPhase = 'playing';
+  playPreviewUrl(song.previewUrl);
+
+  // Safety fallback if `playing` event delayed
+  countdownWaitTimer = setTimeout(() => {
+    if (roundPhase === 'playing' && !timerInterval) startCountdownNow();
+  }, 2400);
+}
+
+function finishSoloRound(ok, guessText, elapsedMs) {
+  stopTimer();
+  roundPhase = 'reveal';
+  audioEl.pause();
+  setAudioStatus(ok ? '🎉 ตอบถูก!' : '😅 เสียดาย ลองข้อถัดไป!', false);
+
+  const pts = calcPoints(ok, elapsedMs);
+  let bonus = 0;
+  if (ok) {
+    soloStreak++;
+    bonus = soloStreak >= 2 ? (soloStreak - 1) * 100 : 0;
+    soloScore += pts + bonus;
+  } else {
+    soloStreak = 0;
+  }
+
+  document.getElementById('vinylArt').src = currentSongObj.artwork || '';
+  if (currentSongObj.artwork) document.getElementById('vinylDisc').classList.add('revealed');
+  if (document.getElementById('selGuessType').value === 'choice') {
+    renderChoices(currentRoundChoices, currentSongObj.title);
+  }
+
+  const box = document.getElementById('revealBox');
+  box.className = 'reveal-box' + (ok ? '' : ' miss');
+  document.getElementById('revealBadge').textContent = ok
+    ? `✅ ถูกต้อง! +${pts + bonus} คะแนน ${bonus ? `(โบนัสต่อเนื่อง +${bonus})` : ''}`
+    : (guessText ? `❌ ไม่ใช่ "${guessText}"` : '⏰ หมดเวลา!');
+  document.getElementById('revealTitle').textContent = currentSongObj.title;
+  document.getElementById('revealArtist').textContent = currentSongObj.artist;
+  document.getElementById('revealSub').textContent = `ความเร็ว: ${(elapsedMs/1000).toFixed(1)} วิ • สตรีมต่อเนื่อง: ${soloStreak}`;
+  document.getElementById('revealActions').innerHTML = `
+    <button class="btn btn-cyan btn-sm" onclick="replayCurrentAudio()">🔁 ฟังต่อ</button>
+    <button class="btn btn-primary" onclick="nextSoloRound()">${roundIdx >= totalRounds ? '🏁 ดูสรุปผล' : '⏭️ ข้อถัดไป'}</button>
+  `;
+  box.style.display = 'block';
+  renderSoloBoard();
+}
+
+function renderSoloBoard() {
+  document.getElementById('liveBoardHint').textContent = `ต่อเนื่อง: ${soloStreak} 🔥`;
+  document.getElementById('liveBoardList').innerHTML = `
+    <div class="board-row me">
+      <div class="board-rank">1</div>
+      <div class="board-name">${selectedAvatar} คุณ (โหมดคนเดียว)</div>
+      <div class="board-score">${soloScore.toLocaleString()}</div>
+    </div>
+  `;
+}
+
+// ================= PARTY 1-DEVICE MODE =================
+function startPartyGame() {
+  gameMode = 'party';
+  totalRounds = Number(document.getElementById('selRounds').value);
+  roundDurationSec = Number(document.getElementById('selDuration').value);
+  roundIdx = 0;
+  usedIds = new Set();
+  deck = buildDeck(selectedCat);
+  unlockAudioGesture();
+
+  document.getElementById('gRoomPill').style.display = 'none';
+  document.getElementById('gProgressPill').style.display = 'none';
+  document.getElementById('liveBoardCard').style.display = 'none';
+  document.getElementById('gCatPill').textContent = (CATEGORIES.find(c => c.id === selectedCat) || {}).name || '-';
+  showScreen('screenGame');
+  nextPartyRound();
+}
+
+async function nextPartyRound() {
+  roundIdx++;
+  if (roundIdx > totalRounds) {
+    showEndScreen();
+    return;
+  }
+  stopTimer();
+  roundPhase = 'loading';
+  resetGuessUI('party');
+  resetTimerUI(roundDurationSec);
+  document.getElementById('gRoundPill').textContent = `ข้อ ${roundIdx} / ${totalRounds}`;
+  setAudioStatus('🔍 กำลังดึงเพลง...', false);
+
+  const song = await pickNextPlayableSong();
+  if (!song) { toast('ดึงเพลงเพิ่มไม่ได้ จบเกมเลย'); showEndScreen(); return; }
+  currentSongObj = song;
+  roundPhase = 'playing';
+  playPreviewUrl(song.previewUrl);
+  countdownWaitTimer = setTimeout(() => {
+    if (roundPhase === 'playing' && !timerInterval) startCountdownNow();
+  }, 2400);
+}
+
+function partyReveal() {
+  stopTimer();
+  roundPhase = 'reveal';
+  audioEl.pause();
+  setAudioStatus('เฉลยแล้ว!', false);
+  if (currentSongObj.artwork) {
+    document.getElementById('vinylArt').src = currentSongObj.artwork;
+    document.getElementById('vinylDisc').classList.add('revealed');
+  }
+  const box = document.getElementById('revealBox');
+  box.className = 'reveal-box';
+  document.getElementById('revealBadge').textContent = '🎤 เฉลยเพลงนี้คือ...';
+  document.getElementById('revealTitle').textContent = currentSongObj.title;
+  document.getElementById('revealArtist').textContent = currentSongObj.artist;
+  document.getElementById('revealSub').textContent = 'กด +1 ให้ทีมที่ทายถูกด้านบนได้เลย!';
+  document.getElementById('revealActions').innerHTML = '';
+  box.style.display = 'block';
+}
+
+function renderPartyTeams() {
+  const wrap = document.getElementById('partyTeams');
+  wrap.innerHTML = partyTeams.map((t, i) => `
+    <div class="team-card">
+      <div style="font-weight:700;">${escapeHtml(t.name)}</div>
+      <div class="team-score">${t.score}</div>
+      <div class="team-btns">
+        <button class="btn btn-sm" onclick="scorePartyTeam(${i}, -1)">-1</button>
+        <button class="btn btn-sm btn-green" onclick="scorePartyTeam(${i}, 1)">+1</button>
+      </div>
+    </div>
+  `).join('');
+}
+function scorePartyTeam(idx, delta) {
+  partyTeams[idx].score = Math.max(0, partyTeams[idx].score + delta);
+  renderPartyTeams();
+}
+function addPartyTeam() {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const name = 'ทีม ' + (letters[partyTeams.length] || (partyTeams.length + 1));
+  partyTeams.push({ name, score: 0 });
+  renderPartyTeams();
+}
+
+// ================= PEERJS SERVERLESS MULTIPLAYER =================
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function getInviteUrl() {
+  const base = location.href.split('?')[0].split('#')[0];
+  return `${base}?room=${roomCode}`;
+}
+
+function destroyPeer() {
+  stopTimer();
+  audioEl.pause();
+  Object.values(guestConns).forEach(c => { try { c.close(); } catch (e) {} });
+  guestConns = {};
+  if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+}
+
+function getPeerConfig() {
+  return {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  };
+}
+
+function readNicknameOrFallback() {
+  let n = document.getElementById('inNickname').value.trim();
+  if (!n) n = 'ผู้เล่น ' + Math.floor(100 + Math.random() * 900);
+  localStorage.setItem('tsq_nick', n);
+  return n;
+}
+
+function createOnlineRoom(retryCount = 0) {
+  if (typeof Peer === 'undefined') {
+    toast('❌ โหลด PeerJS ไม่สำเร็จ ลองเช็กอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บครับ');
+    return;
+  }
+  destroyPeer();
+  gameMode = 'online';
+  isHost = true;
+  myName = readNicknameOrFallback();
+  roomCode = generateRoomCode();
+  const btn = document.getElementById('btnCreateRoom');
+  btn.disabled = true; btn.textContent = '⏳ กำลังเปิดห้อง...';
+
+  const fullId = PEER_PREFIX + roomCode;
+  peer = new Peer(fullId, getPeerConfig());
+
+  peer.on('open', (id) => {
+    myId = id;
+    btn.disabled = false; btn.textContent = '✨ สร้างห้องออนไลน์';
+    players = {};
+    players[myId] = { id: myId, name: myName, avatar: selectedAvatar, score: 0, streak: 0, isHost: true, answered: false, lastDelta: 0, lastCorrect: false };
+    enterLobbyUI();
+    toast(`🎉 สร้างห้อง ${roomCode} สำเร็จ! ส่งลิงก์ให้เพื่อนได้เลย`);
+  });
+
+  peer.on('connection', (conn) => {
+    setupHostIncomingConn(conn);
+  });
+
+  peer.on('error', (err) => {
+    btn.disabled = false; btn.textContent = '✨ สร้างห้องออนไลน์';
+    if (err && err.type === 'unavailable-id' && retryCount < 4) {
+      createOnlineRoom(retryCount + 1);
+      return;
+    }
+    toast('❌ เกิดปัญหาเชื่อมต่อห้อง: ' + (err.type || err.message));
+  });
+}
+
+function setupHostIncomingConn(conn) {
+  conn.on('open', () => {
+    guestConns[conn.peer] = conn;
+  });
+  conn.on('data', (msg) => {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'JOIN') {
+      players[conn.peer] = {
+        id: conn.peer,
+        name: String(msg.name || 'เพื่อน').slice(0, 18),
+        avatar: msg.avatar || '🎧',
+        score: 0, streak: 0, isHost: false,
+        answered: false, lastDelta: 0, lastCorrect: false
+      };
+      // Send welcome + custom songs so guest autocomplete matches host catalog
+      const customExtras = songs.filter(s => s.id.startsWith('api_') || s.id.startsWith('custom_')).map(s => ({ id: s.id, cat: s.cat, title: s.title, artist: s.artist }));
+      conn.send({
+        type: 'WELCOME',
+        roomCode,
+        catId: selectedCat,
+        totalRounds: Number(document.getElementById('selRounds').value),
+        duration: Number(document.getElementById('selDuration').value),
+        guessType: document.getElementById('selGuessType').value,
+        extraCatalog: customExtras,
+        players
+      });
+      broadcast({ type: 'PLAYERS_UPDATE', players });
+      renderLobbyPlayers();
+      toast(`👋 ${players[conn.peer].name} เข้าห้องมาแล้ว!`);
+    } else if (msg.type === 'SUBMIT_ANSWER') {
+      hostReceiveAnswer(conn.peer, msg.guessTitle, msg.guessArtist, msg.elapsedMs);
+    }
+  });
+  conn.on('close', () => {
+    if (players[conn.peer]) {
+      const leftName = players[conn.peer].name;
+      delete players[conn.peer];
+      delete guestConns[conn.peer];
+      broadcast({ type: 'PLAYERS_UPDATE', players });
+      renderLobbyPlayers();
+      renderOnlineBoard();
+      updateProgressPill();
+      toast(`👋 ${leftName} ออกจากห้องแล้ว`);
+    }
+  });
+}
+
+function broadcast(payload) {
+  Object.values(guestConns).forEach(c => {
+    if (c && c.open) {
+      try { c.send(payload); } catch (e) {}
+    }
+  });
+}
+
+function joinOnlineRoom() {
+  if (typeof Peer === 'undefined') {
+    toast('❌ โหลด PeerJS ไม่สำเร็จ ลองเช็กอินเทอร์เน็ตแล้วรีเฟรชครับ');
+    return;
+  }
+  const code = document.getElementById('inJoinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code || code.length < 4) { toast('กรุณากรอกรหัสห้อง 4 ตัวครับ'); return; }
+  destroyPeer();
+  gameMode = 'online';
+  isHost = false;
+  roomCode = code;
+  myName = readNicknameOrFallback();
+
+  const btn = document.getElementById('btnJoinRoom');
+  btn.disabled = true; btn.textContent = '⏳ กำลังเข้าห้อง...';
+
+  peer = new Peer(undefined, getPeerConfig());
+  peer.on('open', (id) => {
+    myId = id;
+    hostConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+    let joined = false;
+    const timeout = setTimeout(() => {
+      if (!joined) {
+        btn.disabled = false; btn.textContent = 'เข้าห้องเลย';
+        toast('❌ เชื่อมต่อห้องไม่ได้ (ตรวจสอบรหัสห้อง หรือให้เพื่อนลองเปิดผ่าน Chrome/Safari)');
+      }
+    }, 9000);
+
+    hostConn.on('open', () => {
+      joined = true;
+      clearTimeout(timeout);
+      hostConn.send({ type: 'JOIN', name: myName, avatar: selectedAvatar });
+    });
+    hostConn.on('data', (msg) => {
+      btn.disabled = false; btn.textContent = 'เข้าห้องเลย';
+      handleGuestMessage(msg);
+    });
+    hostConn.on('close', () => {
+      toast('⚠️ โฮสต์ปิดห้องหรือหลุดการเชื่อมต่อแล้ว');
+      leaveRoom();
+    });
+    hostConn.on('error', () => {
+      clearTimeout(timeout);
+      btn.disabled = false; btn.textContent = 'เข้าห้องเลย';
+      toast('❌ เชื่อมต่อห้องเพื่อนไม่สำเร็จ ลองใหม่อีกครั้งครับ');
+    });
+  });
+  peer.on('error', (err) => {
+    btn.disabled = false; btn.textContent = 'เข้าห้องเลย';
+    toast(err && err.type === 'peer-unavailable'
+      ? `❌ ไม่พบห้อง "${roomCode}" — ตรวจรหัสให้ตรงกับโฮสต์`
+      : '❌ เชื่อมต่อเครือข่ายไม่ได้: ' + (err.type || err.message));
+  });
+}
+
+function handleGuestMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'WELCOME') {
+    roomCode = msg.roomCode;
+    selectedCat = msg.catId;
+    totalRounds = msg.totalRounds;
+    roundDurationSec = msg.duration;
+    document.getElementById('selGuessType').value = msg.guessType;
+    extraCatalog = Array.isArray(msg.extraCatalog) ? msg.extraCatalog : [];
+    players = msg.players || {};
+    enterLobbyUI();
+    toast(`✅ เข้าห้อง ${roomCode} สำเร็จ!`);
+  } else if (msg.type === 'PLAYERS_UPDATE') {
+    players = msg.players || {};
+    renderLobbyPlayers();
+    renderOnlineBoard();
+    updateProgressPill();
+  } else if (msg.type === 'GAME_START') {
+    totalRounds = msg.totalRounds;
+    roundDurationSec = msg.duration;
+    document.getElementById('selGuessType').value = msg.guessType;
+    document.getElementById('gCatPill').textContent = msg.catName;
+    document.getElementById('gRoomPill').textContent = `ห้อง ${roomCode}`;
+    document.getElementById('gRoomPill').style.display = 'inline-block';
+    document.getElementById('gProgressPill').style.display = 'inline-block';
+    document.getElementById('liveBoardCard').style.display = 'block';
+    showScreen('screenGame');
+    renderOnlineBoard();
+  } else if (msg.type === 'ROUND_LOADING') {
+    stopTimer();
+    roundPhase = 'loading';
+    roundIdx = msg.round;
+    resetGuessUI(msg.guessType);
+    resetTimerUI(msg.duration);
+    document.getElementById('gRoundPill').textContent = `ข้อ ${msg.round} / ${msg.total}`;
+    setAudioStatus('🔍 โฮสต์กำลังเตรียมเพลงถัดไป...', false);
+  } else if (msg.type === 'ROUND_START') {
+    roundIdx = msg.round;
+    totalRounds = msg.total;
+    roundDurationSec = msg.duration;
+    currentRoundChoices = msg.choices || [];
+    resetGuessUI(msg.guessType);
+    if (msg.guessType === 'choice') renderChoices(currentRoundChoices);
+    resetTimerUI(msg.duration);
+    document.getElementById('gRoundPill').textContent = `ข้อ ${msg.round} / ${msg.total}`;
+    roundPhase = 'playing';
+    playPreviewUrl(msg.previewUrl);
+    countdownWaitTimer = setTimeout(() => {
+      if (roundPhase === 'playing' && !timerInterval) startCountdownNow();
+    }, 2200);
+    updateProgressPill();
+  } else if (msg.type === 'PROGRESS_UPDATE') {
+    players = msg.players || players;
+    updateProgressPill(msg.answeredCount, msg.totalCount);
+  } else if (msg.type === 'ROUND_REVEAL') {
+    players = msg.players || players;
+    renderOnlineReveal(msg.song, msg.answers, msg.isLast);
+  } else if (msg.type === 'GAME_END') {
+    players = msg.players || players;
+    showEndScreen();
+  } else if (msg.type === 'RETURN_LOBBY') {
+    players = msg.players || players;
+    enterLobbyUI();
+  }
+}
+
+function enterLobbyUI() {
+  document.getElementById('lobbyCode').textContent = roomCode;
+  document.getElementById('lobbyInviteUrl').value = getInviteUrl();
+  const catName = (CATEGORIES.find(c => c.id === selectedCat) || {}).name || '-';
+  document.getElementById('lobbyCatLabel').textContent = `หมวด: ${catName}`;
+  document.getElementById('lobbyHostControls').style.display = isHost ? 'block' : 'none';
+  document.getElementById('lobbyGuestControls').style.display = isHost ? 'none' : 'block';
+  const btnUn = document.getElementById('btnUnlockAudio');
+  if (btnUn) { btnUn.disabled = false; btnUn.textContent = '🔊 เปิดเสียงพร้อมเล่น'; }
+  renderLobbyPlayers();
+  showScreen('screenLobby');
+}
+
+function renderLobbyPlayers() {
+  const list = Object.values(players);
+  document.getElementById('lobbyPlayerCount').textContent = list.length;
+  document.getElementById('lobbyPlayers').innerHTML = list.map(p => `
+    <div class="player-chip">
+      <div class="av">${p.avatar || '🎧'}</div>
+      <div style="min-width:0;">
+        <div class="pname">${escapeHtml(p.name)} ${p.id === myId ? '(คุณ)' : ''}</div>
+        <div class="ptag">${p.isHost ? '👑 เจ้าของห้อง' : 'พร้อมเล่น'}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function copyRoomCode() {
+  navigator.clipboard?.writeText(roomCode).then(() => toast(`📋 คัดลอกรหัส ${roomCode} แล้ว!`)).catch(() => prompt('คัดลอกรหัสห้อง:', roomCode));
+}
+function copyInviteLink() {
+  const url = getInviteUrl();
+  navigator.clipboard?.writeText(url).then(() => toast('🔗 คัดลอกลิงก์ชวนเพื่อนแล้ว! ส่งใน LINE ได้เลย')).catch(() => prompt('คัดลอกลิงก์ชวนเพื่อน:', url));
+}
+function shareToLine() {
+  const url = getInviteUrl();
+  const text = `มาแข่งทายเพลงไทย 10 วิ กัน! 🎵🔥\nรหัสห้อง: ${roomCode}\nกดเข้าเล่นเลย: ${url}`;
+  window.open('https://line.me/R/msg/text/?' + encodeURIComponent(text), '_blank');
+}
+
+function leaveRoom() {
+  destroyPeer();
+  showScreen('screenHome');
+}
+
+function hostStartGame() {
+  if (!isHost) return;
+  totalRounds = Number(document.getElementById('selRounds').value);
+  roundDurationSec = Number(document.getElementById('selDuration').value);
+  const guessType = document.getElementById('selGuessType').value;
+  roundIdx = 0;
+  usedIds = new Set();
+  deck = buildDeck(selectedCat);
+  Object.values(players).forEach(p => { p.score = 0; p.streak = 0; p.answered = false; p.lastDelta = 0; p.lastCorrect = false; });
+
+  const catName = (CATEGORIES.find(c => c.id === selectedCat) || {}).name || '-';
+  unlockAudioGesture();
+
+  broadcast({ type: 'GAME_START', totalRounds, duration: roundDurationSec, guessType, catName });
+
+  document.getElementById('gCatPill').textContent = catName;
+  document.getElementById('gRoomPill').textContent = `ห้อง ${roomCode}`;
+  document.getElementById('gRoomPill').style.display = 'inline-block';
+  document.getElementById('gProgressPill').style.display = 'inline-block';
+  document.getElementById('liveBoardCard').style.display = 'block';
+  showScreen('screenGame');
+  renderOnlineBoard();
+  hostNextRound();
+}
+
+async function hostNextRound() {
+  if (!isHost) return;
+  roundIdx++;
+  if (roundIdx > totalRounds) {
+    broadcast({ type: 'GAME_END', players });
+    showEndScreen();
+    return;
+  }
+  stopTimer();
+  roundPhase = 'loading';
+  currentRoundAnswers = {};
+  Object.values(players).forEach(p => { p.answered = false; p.lastDelta = 0; p.lastCorrect = false; });
+  const guessType = document.getElementById('selGuessType').value;
+
+  broadcast({ type: 'ROUND_LOADING', round: roundIdx, total: totalRounds, duration: roundDurationSec, guessType });
+  resetGuessUI(guessType);
+  resetTimerUI(roundDurationSec);
+  document.getElementById('gRoundPill').textContent = `ข้อ ${roundIdx} / ${totalRounds}`;
+  setAudioStatus('🔍 กำลังเตรียมเสียงเพลงจริง...', false);
+  updateProgressPill(0, Object.keys(players).length);
+
+  const song = await pickNextPlayableSong();
+  if (!song) {
+    toast('หาเพลงเพิ่มไม่ได้แล้ว จบรอบเลย');
+    broadcast({ type: 'GAME_END', players });
+    showEndScreen();
+    return;
+  }
+  currentSongObj = song;
+  currentRoundChoices = guessType === 'choice' ? buildChoicesForSong(song) : [];
+  if (guessType === 'choice') renderChoices(currentRoundChoices);
+
+  // Send round start with previewUrl ONLY (keep title/artist secret on host during playing!)
+  broadcast({
+    type: 'ROUND_START',
+    round: roundIdx,
+    total: totalRounds,
+    duration: roundDurationSec,
+    guessType,
+    previewUrl: song.previewUrl,
+    choices: currentRoundChoices
+  });
+
+  roundPhase = 'playing';
+  playPreviewUrl(song.previewUrl);
+  countdownWaitTimer = setTimeout(() => {
+    if (roundPhase === 'playing' && !timerInterval) startCountdownNow();
+  }, 2200);
+}
+
+function hostReceiveAnswer(pid, guessTitle, guessArtist, elapsedMs) {
+  if (!isHost || roundPhase !== 'playing') return;
+  if (!players[pid] || currentRoundAnswers[pid]) return;
+  const ok = isGuessCorrect(guessTitle, currentSongObj);
+  const pts = calcPoints(ok, elapsedMs);
+  players[pid].answered = true;
+  currentRoundAnswers[pid] = { guessTitle, guessArtist, elapsedMs, correct: ok, points: pts };
+
+  const ansCount = Object.keys(currentRoundAnswers).length;
+  const totalCount = Object.keys(players).length;
+  broadcast({ type: 'PROGRESS_UPDATE', answeredCount: ansCount, totalCount, players });
+  updateProgressPill(ansCount, totalCount);
+
+  if (ansCount >= totalCount) {
+    setTimeout(() => hostRevealRound(), 350);
+  }
+}
+
+function hostRevealRound() {
+  if (!isHost || roundPhase !== 'playing') return;
+  stopTimer();
+  roundPhase = 'reveal';
+
+  // Apply scores & streaks
+  Object.values(players).forEach(p => {
+    const rec = currentRoundAnswers[p.id];
+    if (rec && rec.correct) {
+      p.streak = (p.streak || 0) + 1;
+      const bonus = p.streak >= 2 ? (p.streak - 1) * 100 : 0;
+      const gain = rec.points + bonus;
+      p.score += gain;
+      p.lastDelta = gain;
+      p.lastCorrect = true;
+    } else {
+      p.streak = 0;
+      p.lastDelta = 0;
+      p.lastCorrect = false;
+    }
+  });
+
+  const payload = {
+    type: 'ROUND_REVEAL',
+    song: { title: currentSongObj.title, artist: currentSongObj.artist, artwork: currentSongObj.artwork || '' },
+    answers: currentRoundAnswers,
+    players,
+    isLast: roundIdx >= totalRounds
+  };
+  broadcast(payload);
+  renderOnlineReveal(payload.song, payload.answers, payload.isLast);
+}
+
+function renderOnlineReveal(song, answers, isLast) {
+  stopTimer();
+  roundPhase = 'reveal';
+  audioEl.pause();
+  setAudioStatus('เฉลยแล้ว!', false);
+  if (song.artwork) {
+    document.getElementById('vinylArt').src = song.artwork;
+    document.getElementById('vinylDisc').classList.add('revealed');
+  }
+  if (document.getElementById('selGuessType').value === 'choice') {
+    renderChoices(currentRoundChoices, song.title);
+  }
+
+  const myAns = answers && answers[myId];
+  const myP = players[myId];
+  const ok = !!(myAns && myAns.correct);
+
+  const box = document.getElementById('revealBox');
+  box.className = 'reveal-box' + (ok ? '' : ' miss');
+  document.getElementById('revealBadge').textContent = ok
+    ? `✅ คุณตอบถูก! +${myP ? myP.lastDelta : 0} คะแนน`
+    : (myAns ? `❌ คุณตอบ "${myAns.guessTitle}"` : '⏰ หมดเวลา!');
+  document.getElementById('revealTitle').textContent = song.title;
+  document.getElementById('revealArtist').textContent = song.artist;
+
+  const rightList = Object.values(players).filter(p => p.lastCorrect).map(p => `${p.avatar} ${escapeHtml(p.name)} (+${p.lastDelta})`);
+  document.getElementById('revealSub').innerHTML = rightList.length
+    ? `คนตอบถูกข้อนี้: ${rightList.join(' • ')}`
+    : 'ไม่มีใครตอบถูกข้อนี้เลย 😅';
+
+  const act = document.getElementById('revealActions');
+  if (isHost) {
+    act.innerHTML = `<button class="btn btn-primary" onclick="hostNextRound()">${isLast ? '🏁 สรุปผลอันดับ' : '⏭️ ข้อถัดไป'}</button>`;
+  } else {
+    act.innerHTML = `<span class="text-muted">⏳ รอเจ้าของห้องกดไปข้อถัดไป...</span>`;
+  }
+  box.style.display = 'block';
+  renderOnlineBoard();
+}
+
+function updateProgressPill(ans, total) {
+  const pill = document.getElementById('gProgressPill');
+  if (typeof ans !== 'number') {
+    ans = Object.values(players).filter(p => p.answered).length;
+    total = Object.keys(players).length;
+  }
+  pill.textContent = `ตอบแล้ว ${ans}/${total}`;
+}
+
+function renderOnlineBoard() {
+  const sorted = Object.values(players).sort((a, b) => b.score - a.score);
+  document.getElementById('liveBoardHint').textContent = `${sorted.length} ผู้เล่น`;
+  document.getElementById('liveBoardList').innerHTML = sorted.map((p, i) => `
+    <div class="board-row ${p.id === myId ? 'me' : ''}">
+      <div class="board-rank">${i + 1}</div>
+      <div class="board-name">${p.avatar || '🎧'} ${escapeHtml(p.name)} ${p.streak >= 2 ? `<span style="color:#f59e0b; font-size:0.76rem;">🔥${p.streak}</span>` : ''}</div>
+      <div class="board-delta">${p.lastDelta > 0 ? '+' + p.lastDelta : ''}</div>
+      <div class="board-score">${p.score.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ================= END SCREEN & CONFETTI =================
+function showEndScreen() {
+  stopTimer();
+  audioEl.pause();
+  roundPhase = 'ended';
+  showScreen('screenEnd');
+  launchConfetti();
+
+  const podium = document.getElementById('endPodium');
+  const listEl = document.getElementById('endBoardList');
+  const playAgainBtn = document.getElementById('btnPlayAgain');
+
+  if (gameMode === 'solo') {
+    document.getElementById('endTitle').textContent = `คุณได้ ${soloScore.toLocaleString()} คะแนน!`;
+    document.getElementById('endSubtitle').textContent = `หมวด: ${(CATEGORIES.find(c=>c.id===selectedCat)||{}).name || '-'}`;
+    podium.innerHTML = `<div class="pod pod-1"><div class="pod-av">${selectedAvatar}</div><div class="pod-name">คุณ</div><div class="pod-bar"><span>🥇</span><span>${soloScore.toLocaleString()}</span></div></div>`;
+    listEl.innerHTML = '';
+    playAgainBtn.style.display = 'inline-flex';
+  } else if (gameMode === 'party') {
+    const sorted = [...partyTeams].sort((a, b) => b.score - a.score);
+    document.getElementById('endTitle').textContent = `🏆 ${sorted[0].name} ชนะ!`;
+    document.getElementById('endSubtitle').textContent = 'สรุปคะแนนปาร์ตี้ทั้งหมด';
+    podium.innerHTML = buildPodiumHtml(sorted.map(t => ({ name: t.name, avatar: '🎉', score: t.score })));
+    listEl.innerHTML = sorted.map((t, i) => `
+      <div class="board-row"><div class="board-rank">${i+1}</div><div class="board-name">${escapeHtml(t.name)}</div><div class="board-score">${t.score}</div></div>
+    `).join('');
+    playAgainBtn.style.display = 'inline-flex';
+  } else {
+    const sorted = Object.values(players).sort((a, b) => b.score - a.score);
+    document.getElementById('endTitle').textContent = sorted[0] ? `👑 ${sorted[0].name} คว้าแชมป์!` : 'จบเกมแล้ว!';
+    document.getElementById('endSubtitle').textContent = `ห้อง ${roomCode} • แข่งทั้งหมด ${totalRounds} ข้อ`;
+    podium.innerHTML = buildPodiumHtml(sorted);
+    listEl.innerHTML = sorted.map((p, i) => `
+      <div class="board-row ${p.id === myId ? 'me' : ''}">
+        <div class="board-rank">${i + 1}</div>
+        <div class="board-name">${p.avatar || '🎧'} ${escapeHtml(p.name)}</div>
+        <div class="board-score">${p.score.toLocaleString()}</div>
+      </div>
+    `).join('');
+    playAgainBtn.style.display = isHost ? 'inline-flex' : 'none';
+  }
+}
+
+function buildPodiumHtml(sorted) {
+  const slots = [];
+  if (sorted[1]) slots.push({ cls: 'pod-2', medal: '🥈', p: sorted[1] });
+  if (sorted[0]) slots.push({ cls: 'pod-1', medal: '🥇', p: sorted[0] });
+  if (sorted[2]) slots.push({ cls: 'pod-3', medal: '🥉', p: sorted[2] });
+  return slots.map(s => `
+    <div class="pod ${s.cls}">
+      <div class="pod-av">${s.p.avatar || '🎧'}</div>
+      <div class="pod-name">${escapeHtml(s.p.name)}</div>
+      <div class="pod-bar"><span>${s.medal}</span><span>${Number(s.p.score).toLocaleString()}</span></div>
+    </div>
+  `).join('');
+}
+
+function playAgain() {
+  if (gameMode === 'solo') startSoloGame();
+  else if (gameMode === 'party') { partyTeams.forEach(t => t.score = 0); startPartyGame(); }
+  else if (gameMode === 'online' && isHost) {
+    Object.values(players).forEach(p => { p.score = 0; p.streak = 0; p.answered = false; p.lastDelta = 0; p.lastCorrect = false; });
+    broadcast({ type: 'RETURN_LOBBY', players });
+    enterLobbyUI();
+  }
+}
+
+function goHomeClean() {
+  destroyPeer();
+  showScreen('screenHome');
+}
+function goHomeConfirm() {
+  if (document.getElementById('screenGame').classList.contains('active') || document.getElementById('screenLobby').classList.contains('active')) {
+    if (!confirm('ต้องการกลับหน้าแรกและออกจากห้อง/รอบนี้ใช่ไหม?')) return;
+  }
+  goHomeClean();
+}
+function quitGameConfirm() {
+  if (confirm('ต้องการออกจากเกมนี้ใช่ไหม?')) goHomeClean();
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = innerWidth; canvas.height = innerHeight;
+  const colors = ['#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b', '#10b981', '#ffffff'];
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.5,
+    w: 7 + Math.random() * 6,
+    h: 5 + Math.random() * 5,
+    vy: 2.5 + Math.random() * 3.5,
+    vx: -1.5 + Math.random() * 3,
+    rot: Math.random() * 360,
+    vr: -6 + Math.random() * 12,
+    c: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  let frame = 0;
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if (++frame < 210) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  tick();
+}
+
+// ================= MODALS & SONG MANAGER =================
+function openManager() {
+  renderManagerList();
+  document.getElementById('modalManager').classList.add('open');
+}
+function openHelpModal() {
+  document.getElementById('modalHelp').classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function renderManagerList() {
+  const cat = document.getElementById('mgrCatFilter').value;
+  const q = document.getElementById('mgrSearch').value.trim().toLowerCase();
+  const filtered = songs.filter(s => {
+    if (cat !== 'all' && s.cat !== cat) return false;
+    if (q && !(s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  document.getElementById('mgrTotal').textContent = songs.length;
+  const list = document.getElementById('mgrList');
+  if (!filtered.length) { list.innerHTML = '<div class="ac-empty">ไม่พบเพลงที่ตรงเงื่อนไข</div>'; return; }
+  list.innerHTML = filtered.map(s => `
+    <div class="song-table-row">
+      <div class="meta">
+        <div class="st">${escapeHtml(s.title)}</div>
+        <div class="sa">${escapeHtml(s.artist)} • ${s.cat}${s.previewUrl ? ' • ✅มีสตรีมแคช' : ''}</div>
+      </div>
+      <button class="btn btn-sm btn-cyan" onclick="previewFromManager('${s.id}')">▶️</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteSong('${s.id}')">ลบ</button>
+    </div>
+  `).join('');
+}
+
+async function previewFromManager(id) {
+  const s = songs.find(x => x.id === id);
+  if (!s) return;
+  toast(`⏳ กำลังโหลด: ${s.title}`);
+  const st = await fetchPlayablePreview(s);
+  if (!st) { toast('❌ ไม่พบสตรีมของเพลงนี้'); return; }
+  audioEl.src = st.previewUrl;
+  audioEl.play().catch(() => {});
+  toast(`▶️ กำลังเล่น: ${s.title} - ${s.artist}`);
+}
+
+function deleteSong(id) {
+  songs = songs.filter(s => s.id !== id);
+  saveSongs(); renderManagerList(); renderCategories();
+}
+
+function addCustomSong() {
+  const title = document.getElementById('addTitle').value.trim();
+  const artist = document.getElementById('addArtist').value.trim();
+  const cat = document.getElementById('addCat').value;
+  if (!title || !artist) { toast('กรอกทั้งชื่อเพลงและศิลปินครับ'); return; }
+  songs.unshift({ id: 'custom_' + Date.now(), cat, title, artist, previewUrl: '', artwork: '' });
+  document.getElementById('addTitle').value = '';
+  document.getElementById('addArtist').value = '';
+  saveSongs(); renderManagerList(); renderCategories();
+  toast(`✅ เพิ่ม "${title}" แล้ว!`);
+}
+
+function autoFillSelectedMgr() {
+  const cat = document.getElementById('mgrCatFilter').value;
+  if (cat === 'all') { toast('เลือกหมวดเพลงก่อนกดดึงเพิ่มครับ'); return; }
+  autoFillCategory(cat, null);
+}
+
+function resetSongsDefault() {
+  if (!confirm('รีเซ็ตคลังเพลงกลับเป็นค่าเริ่มต้นใช่ไหม?')) return;
+  songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+  saveSongs(); renderManagerList(); renderCategories();
+  toast('รีเซ็ตคลังเพลงเรียบร้อย');
+}
+
+// Start
+init();
+</script>
+</body>
+</html>
